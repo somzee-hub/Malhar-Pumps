@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_form_mp" model="ir.ui.view">
+        <field name="name">crm.lead.form.pumpworks</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Pump selection" name="mp_selection">
+                    <group>
+                        <group string="Duty point">
+                            <field name="mp_application"/>
+                            <field name="mp_liquid"/>
+                            <field name="mp_flow"/>
+                            <field name="mp_head"/>
+                            <field name="mp_temp"/>
+                            <field name="mp_sg"/>
+                            <field name="mp_viscosity"/>
+                            <field name="mp_moc"/>
+                            <field name="mp_qty"/>
+                        </group>
+                        <group string="Selection">
+                            <field name="mp_model_id"/>
+                            <field name="mp_fit_note"/>
+                            <field name="mp_hyd_kw"/>
+                            <field name="mp_shaft_kw"/>
+                            <field name="mp_motor_kw"/>
+                            <field name="company_currency" invisible="1"/>
+                            <field name="mp_estimate"/>
+                            <field name="mp_install"/>
+                            <field name="mp_tpi"/>
+                            <field name="mp_export"/>
+                        </group>
+                    </group>
+                    <div class="d-flex gap-2">
+                        <button name="action_mp_select_model" type="object" string="Select pump" class="btn-secondary"/>
+                        <button name="action_mp_quotation" type="object" string="Make quotation" class="btn-primary" invisible="not mp_model_id"/>
+                    </div>
+                    <group invisible="not mp_asset_id and not mp_amc_id">
+                        <field name="mp_asset_id"/>
+                        <field name="mp_amc_id"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_list_mp" model="ir.ui.view">
+        <field name="name">crm.lead.list.pumpworks</field>
+        <field name="model">crm.lead</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="mp_application"/>
+                <field name="mp_flow" string="Q (m3/h)"/>
+                <field name="mp_head" string="H (m)"/>
+                <field name="mp_model_id"/>
+                <field name="mp_qty"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="stage_id"/>
+                <field name="company_currency" column_invisible="1"/>
+                <field name="expected_revenue" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mp_enquiries" model="ir.actions.act_window">
+        <field name="name">Enquiries</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('type', '=', 'opportunity')]</field>
+        <field name="context">{'default_type': 'opportunity'}</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('crm_lead_list_mp')}), (0, 0, {'view_mode': 'kanban', 'view_id': ref('crm.crm_case_kanban_view_leads')}), (0, 0, {'view_mode': 'form', 'view_id': ref('crm.crm_lead_view_form')})]"/>
+    </record>
+</odoo>

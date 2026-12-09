@@ -1,0 +1,36 @@
+.o_mp_cockpit {
+    height: 100%;
+    overflow: auto;
+    padding: 20px 28px;
+    background: #f4f6f8;
+    color: #1A2A4C;
+    font-family: Arial, Helvetica, sans-serif;
+    .mp_head { display: flex; align-items: center; gap: 18px; margin-bottom: 12px;
+        .mp_logo { height: 44px; }
+        h1 { font-size: 22px; margin: 0; color: #1A2A4C; }
+        .mp_sub { font-size: 12px; color: #5b6577; } }
+    .mp_welcome { display: flex; align-items: center; gap: 14px; background: #fff; border-left: 4px solid #A0C26F;
+        padding: 8px 14px; margin-bottom: 14px; font-size: 13px;
+        .mp_doozie { height: 54px; } }
+    .mp_row { margin-bottom: 16px;
+        h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #5b6577; margin: 0 0 6px 0; } }
+    .mp_tiles, .mp_funnel { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .mp_tile, .mp_stage { background: #fff; border: 1px solid #dde3ea; border-top: 3px solid #1A2A4C; padding: 10px 12px; cursor: pointer;
+        &:hover { box-shadow: 0 2px 8px rgba(26, 42, 76, .15); }
+        .mp_count { font-size: 26px; font-weight: bold; line-height: 1.1; }
+        .mp_label { font-size: 12.5px; color: #33415c; }
+        .mp_amount { font-size: 13px; font-weight: bold; color: #1A2A4C; margin-top: 2px; } }
+    .mp_stage { border-top-color: #A0C26F; }
+    .mp_red { border-top-color: #c0392b; .mp_count { color: #c0392b; } }
+    .mp_amber { border-top-color: #e0a030; .mp_count { color: #b97c12; } }
+    .mp_worst { background: #fff; font-size: 13px; tr { cursor: pointer; } }
+    .mp_footer { text-align: center; color: #8a94a6; font-size: 11px; padding: 10px 0 4px; }
+    @media (max-width: 640px) {
+        padding: 12px;
+        .mp_head { flex-wrap: wrap; .mp_logo { height: 30px; } h1 { font-size: 18px; } }
+        .mp_tiles, .mp_funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .mp_tile, .mp_stage { padding: 8px; .mp_count { font-size: 22px; } }
+        .mp_welcome .mp_doozie { height: 40px; }
+        .mp_worst { font-size: 11px; }
+    }
+}

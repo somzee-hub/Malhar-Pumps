@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_form_mp" model="ir.ui.view">
+        <field name="name">sale.order.form.pumpworks</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_mp_approve_margin" type="object" string="Approve margin" class="btn-warning"
+                        groups="ochre_malharpumps.group_director" invisible="not mp_below_floor or mp_margin_approved or state not in ('draft','sent')"/>
+                <button name="%(action_report_offer)d" type="action" string="Techno-commercial offer"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0" role="alert" invisible="not mp_below_floor or mp_margin_approved or state not in ('draft','sent')">
+                    Margin <field name="mp_margin_pct" class="d-inline" widget="float" digits="[3,1]"/>% is below the <field name="mp_margin_floor" class="d-inline" digits="[3,0]"/>% floor. A Director must approve it before it is confirmed.
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="not mp_margin_approved">
+                    Margin below the floor, approved by <field name="mp_margin_approved_by" class="d-inline" readonly="1"/>.
+                </div>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mp_open_jobs" type="object" class="oe_stat_button" icon="fa-industry" invisible="mp_job_count == 0">
+                    <field name="mp_job_count" widget="statinfo" string="Works orders"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Pump order" name="mp_order">
+                    <group>
+                        <group>
+                            <field name="mp_install"/>
+                            <field name="mp_export"/>
+                            <field name="mp_tpi"/>
+                            <field name="mp_tpi_agency" invisible="not mp_tpi"/>
+                            <field name="mp_promised_date"/>
+                        </group>
+                        <group>
+                            <field name="mp_margin_pct" string="Margin (%)" widget="float" digits="[3,1]"/>
+                            <field name="mp_margin_floor"/>
+                            <field name="mp_below_floor" invisible="1"/>
+                            <field name="mp_margin_approved" readonly="1"/>
+                            <field name="mp_margin_reason"/>
+                            <field name="mp_revision" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_mp_quotations" model="ir.actions.act_window">
+        <field name="name">Quotations and orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_mp_purchases" model="ir.actions.act_window">
+        <field name="name">Purchase orders</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_mp_productions" model="ir.actions.act_window">
+        <field name="name">Manufacturing orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('mp_job_id', '!=', False)]</field>
+    </record>
+</odoo>

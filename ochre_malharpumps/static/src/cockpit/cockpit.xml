@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ochre_malharpumps.Cockpit">
+        <div class="o_mp_cockpit">
+            <div class="mp_head">
+                <img src="/ochre_malharpumps/static/src/img/ochre-logo.png" alt="Ochre" class="mp_logo"/>
+                <div class="mp_title">
+                    <h1>Works Cockpit</h1>
+                    <div class="mp_sub" t-if="this.state.data"><t t-out="this.state.data.company"/> | <t t-out="this.state.data.today"/> | <t t-out="this.state.data.user"/></div>
+                </div>
+                <button class="btn btn-secondary ms-auto" t-on-click="() => this.load()">Refresh</button>
+            </div>
+            <div class="mp_welcome">
+                <img src="/ochre_malharpumps/static/src/img/doozie-waving.png" alt="Doozie" class="mp_doozie"/>
+                <div>
+                    <strong>Two questions this screen answers:</strong> where is every pump order and what is stopping it, and where is our money stuck.
+                    Click any tile to open the records behind it.
+                </div>
+            </div>
+            <t t-if="this.state.data">
+                <t t-foreach="this.state.data.rows" t-as="row" t-key="row.title">
+                    <div class="mp_row">
+                        <h3><t t-out="row.title"/></h3>
+                        <div class="mp_tiles">
+                            <t t-foreach="row.tiles" t-as="tile" t-key="tile.label">
+                                <div t-att-class="'mp_tile ' + (tile.tone ? 'mp_' + tile.tone : '')" t-on-click="() => this.open(tile)">
+                                    <div class="mp_count"><t t-out="tile.count"/></div>
+                                    <div class="mp_label"><t t-out="tile.label"/></div>
+                                    <div class="mp_amount" t-if="tile.amount"><t t-out="tile.amount"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+                <div class="mp_row">
+                    <h3>Works orders by stage</h3>
+                    <div class="mp_funnel">
+                        <t t-foreach="this.state.data.funnel" t-as="st" t-key="st.label">
+                            <div class="mp_stage" t-on-click="() => this.openStage(st)">
+                                <div class="mp_count"><t t-out="st.count"/></div>
+                                <div class="mp_label"><t t-out="st.label"/></div>
+                                <div class="mp_amount" t-if="st.amount"><t t-out="st.amount"/></div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <div class="mp_row">
+                    <h3>Live works orders, worst first</h3>
+                    <table class="table table-sm mp_worst">
+                        <thead><tr><th>Works order</th><th>Customer</th><th>Stage</th><th class="text-end">Days late</th><th class="text-end">Days in stage</th><th>What is stopping it</th><th t-if="this.state.data.money" class="text-end">Value</th></tr></thead>
+                        <tbody>
+                            <t t-foreach="this.state.data.worst" t-as="w" t-key="w.id">
+                                <tr t-on-click="() => this.openJob(w.id)">
+                                    <td><t t-out="w.name"/></td>
+                                    <td><t t-out="w.partner"/></td>
+                                    <td><t t-out="w.stage"/></td>
+                                    <td t-att-class="'text-end ' + (w.delay &gt; 0 ? 'text-danger fw-bold' : '')"><t t-out="w.delay"/></td>
+                                    <td class="text-end"><t t-out="w.days"/></td>
+                                    <td><t t-out="w.blocker"/></td>
+                                    <td t-if="this.state.data.money" class="text-end"><t t-out="w.value"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+            <div class="mp_footer">Made by ochre.digital</div>
+        </div>
+    </t>
+</templates>

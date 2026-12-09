@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mp_override_wizard" model="ir.ui.view">
+        <field name="name">mp.override.wizard.form</field>
+        <field name="model">mp.override.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Director override">
+                <p>The works order moves on with these points open. Your reason is written on the record and counted on the cockpit.</p>
+                <group>
+                    <field name="job_id" readonly="1"/>
+                    <field name="issues"/>
+                    <field name="reason" placeholder="Why the order moves on, and who carries the risk"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Override and move" class="btn-danger"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mp_receipt_wizard" model="ir.ui.view">
+        <field name="name">mp.receipt.wizard.form</field>
+        <field name="model">mp.receipt.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record receipt">
+                <group>
+                    <field name="job_id" readonly="1"/>
+                    <field name="milestone_id" options="{'no_create': True}"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="amount"/>
+                    <field name="date"/>
+                    <field name="reference"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Record" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mp_access_wizard" model="ir.ui.view">
+        <field name="name">mp.access.wizard.form</field>
+        <field name="model">mp.access.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Give access">
+                <group>
+                    <group>
+                        <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                        <field name="user_id" invisible="mode != 'existing'" options="{'no_create': True}"/>
+                        <field name="current" invisible="mode != 'existing' or not user_id"/>
+                        <field name="name" invisible="mode != 'new'"/>
+                        <field name="login" invisible="mode != 'new'"/>
+                        <field name="password" password="True" invisible="mode != 'new'"/>
+                        <field name="allowed"/>
+                    </group>
+                    <group>
+                        <field name="role" widget="radio"/>
+                    </group>
+                </group>
+                <div class="alert alert-info" role="status">
+                    <strong>What this role covers: </strong><field name="preview" class="d-inline"/>
+                </div>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_access_wizard" model="ir.actions.act_window">
+        <field name="name">Give access</field>
+        <field name="res_model">mp.access.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_mp_settings_wizard" model="ir.ui.view">
+        <field name="name">mp.settings.wizard.form</field>
+        <field name="model">mp.settings.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pump Works settings">
+                <group>
+                    <group string="Sales and payment">
+                        <field name="margin_floor"/>
+                        <field name="advance_pct"/>
+                        <field name="export_advance_pct"/>
+                        <field name="commissioning_pct"/>
+                        <field name="drawing_days"/>
+                    </group>
+                    <group string="Selection and testing">
+                        <field name="service_factor"/>
+                        <field name="flow_tol"/>
+                        <field name="head_tol"/>
+                        <field name="eff_tol"/>
+                        <field name="hydro_factor"/>
+                        <field name="hydro_minutes"/>
+                        <field name="fire_150_head_pct"/>
+                        <field name="fire_shutoff_pct"/>
+                        <field name="meter_error_pct"/>
+                        <field name="water_meter_error_pct"/>
+                    </group>
+                    <group string="Warranty and service">
+                        <field name="warranty_months_dispatch"/>
+                        <field name="warranty_months_commissioning"/>
+                        <field name="sla_critical"/>
+                        <field name="sla_high"/>
+                        <field name="sla_normal"/>
+                        <field name="preventive_days"/>
+                        <field name="amc_renewal_days"/>
+                    </group>
+                    <group string="Purchase approval">
+                        <field name="po_head_limit"/>
+                        <field name="po_director_limit"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">mp.settings.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_mp_demo_wizard" model="ir.ui.view">
+        <field name="name">mp.demo.wizard.form</field>
+        <field name="model">mp.demo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Demo data">
+                <div class="alert alert-success" role="status" invisible="not demo_loaded">
+                    Demo data is loaded: <field name="record_count" class="d-inline"/> records, <field name="job_count" class="d-inline"/> works orders.
+                </div>
+                <div class="alert alert-secondary" role="status" invisible="demo_loaded">
+                    No demo data loaded. Load builds the scenario in about a minute.
+                </div>
+                <p><strong>Load</strong> builds customers, vendors, enquiries, quotations, works orders with tests, purchase orders and receipts,
+                    manufacturing orders, invoices and receipts, installed pumps, service tickets and AMCs, dated from today.</p>
+                <p><strong>Reload</strong> removes and loads again. Use it the evening before or the morning of the demo, so ageing and due dates read true.</p>
+                <p><strong>Remove</strong> deletes every record the demo created. Users, employees, company, products, bills of materials,
+                    pump models, checklists and settings stay, so the database is ready for real data. Stock goes back to zero.</p>
+                <separator string="Waiting for the presenter (each usable once)"/>
+                <field name="waiting" nolabel="1"/>
+                <footer>
+                    <button name="action_load" type="object" string="Load" class="btn-primary" invisible="demo_loaded" confirm="Load the demo scenario now?"/>
+                    <button name="action_reload" type="object" string="Reload" class="btn-primary" invisible="not demo_loaded" confirm="Remove the demo data and load it again, dated from today?"/>
+                    <button name="action_unload" type="object" string="Remove" class="btn-danger" invisible="not demo_loaded" confirm="Delete every record the demo created?"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_demo_wizard" model="ir.actions.act_window">
+        <field name="name">Demo data</field>
+        <field name="res_model">mp.demo.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

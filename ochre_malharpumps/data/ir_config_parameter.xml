@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="param_margin_floor" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.margin_floor</field>
+        <field name="value">18</field>
+    </record>
+    <record id="param_advance_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.advance_pct</field>
+        <field name="value">30</field>
+    </record>
+    <record id="param_export_advance_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.export_advance_pct</field>
+        <field name="value">50</field>
+    </record>
+    <record id="param_commissioning_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.commissioning_pct</field>
+        <field name="value">10</field>
+    </record>
+    <record id="param_drawing_days" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.drawing_days</field>
+        <field name="value">10</field>
+    </record>
+    <record id="param_service_factor" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.service_factor</field>
+        <field name="value">1.15</field>
+    </record>
+    <record id="param_flow_tol" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.flow_tol</field>
+        <field name="value">8</field>
+    </record>
+    <record id="param_head_tol" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.head_tol</field>
+        <field name="value">5</field>
+    </record>
+    <record id="param_eff_tol" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.eff_tol</field>
+        <field name="value">5</field>
+    </record>
+    <record id="param_hydro_factor" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.hydro_factor</field>
+        <field name="value">1.5</field>
+    </record>
+    <record id="param_hydro_minutes" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.hydro_minutes</field>
+        <field name="value">10</field>
+    </record>
+    <record id="param_fire_150_head_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.fire_150_head_pct</field>
+        <field name="value">65</field>
+    </record>
+    <record id="param_fire_shutoff_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.fire_shutoff_pct</field>
+        <field name="value">140</field>
+    </record>
+    <record id="param_meter_error_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.meter_error_pct</field>
+        <field name="value">0.5</field>
+    </record>
+    <record id="param_water_meter_error_pct" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.water_meter_error_pct</field>
+        <field name="value">2</field>
+    </record>
+    <record id="param_warranty_months_dispatch" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.warranty_months_dispatch</field>
+        <field name="value">18</field>
+    </record>
+    <record id="param_warranty_months_commissioning" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.warranty_months_commissioning</field>
+        <field name="value">12</field>
+    </record>
+    <record id="param_sla_critical" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.sla_critical</field>
+        <field name="value">4</field>
+    </record>
+    <record id="param_sla_high" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.sla_high</field>
+        <field name="value">24</field>
+    </record>
+    <record id="param_sla_normal" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.sla_normal</field>
+        <field name="value">72</field>
+    </record>
+    <record id="param_preventive_days" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.preventive_days</field>
+        <field name="value">15</field>
+    </record>
+    <record id="param_amc_renewal_days" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.amc_renewal_days</field>
+        <field name="value">60</field>
+    </record>
+    <record id="param_po_head_limit" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.po_head_limit</field>
+        <field name="value">200000</field>
+    </record>
+    <record id="param_po_director_limit" model="ir.config_parameter">
+        <field name="key">ochre_malharpumps.po_director_limit</field>
+        <field name="value">1000000</field>
+    </record>
+</odoo>

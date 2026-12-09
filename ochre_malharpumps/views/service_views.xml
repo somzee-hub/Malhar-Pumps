@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mp_asset_list" model="ir.ui.view">
+        <field name="name">mp.asset.list</field>
+        <field name="model">mp.asset</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="under_warranty and warranty_days_left &lt;= 30">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="model_id"/>
+                <field name="site"/>
+                <field name="install_date"/>
+                <field name="warranty_end"/>
+                <field name="under_warranty" column_invisible="1"/>
+                <field name="warranty_days_left"/>
+                <field name="amc_id"/>
+                <field name="coverage" widget="badge" decoration-success="coverage == 'warranty'" decoration-info="coverage == 'amc'"/>
+                <field name="ticket_count"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_asset_form" model="ir.ui.view">
+        <field name="name">mp.asset.form</field>
+        <field name="model">mp.asset</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_amc_offer" type="object" string="Raise AMC offer" groups="ochre_malharpumps.group_service_exec"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="model_id"/>
+                            <field name="site"/>
+                            <field name="job_id"/>
+                        </group>
+                        <group>
+                            <field name="install_date"/>
+                            <field name="warranty_end"/>
+                            <field name="warranty_days_left"/>
+                            <field name="amc_id"/>
+                            <field name="coverage"/>
+                        </group>
+                    </group>
+                    <field name="ticket_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="ticket_type"/>
+                            <field name="opened_on"/>
+                            <field name="engineer_id"/>
+                            <field name="state" widget="badge"/>
+                            <field name="root_cause"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_mp_asset_search" model="ir.ui.view">
+        <field name="name">mp.asset.search</field>
+        <field name="model">mp.asset</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="model_id"/>
+                <filter name="warranty" string="Under warranty" domain="[('warranty_end', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="ending" string="Warranty ending in 30 days" domain="[('warranty_end', '&gt;=', context_today().strftime('%Y-%m-%d')), ('warranty_end', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter name="no_amc" string="No AMC" domain="[('amc_id', '=', False)]"/>
+                <filter name="g_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                <filter name="g_model" string="Model" context="{'group_by': 'model_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_asset" model="ir.actions.act_window">
+        <field name="name">Installed pumps</field>
+        <field name="res_model">mp.asset</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mp_ticket_list" model="ir.ui.view">
+        <field name="name">mp.ticket.list</field>
+        <field name="model">mp.ticket</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="past_sla" decoration-muted="state in ('resolved','closed')">
+                <field name="name"/>
+                <field name="asset_id"/>
+                <field name="partner_id"/>
+                <field name="ticket_type"/>
+                <field name="priority" widget="badge" decoration-danger="priority == 'critical'" decoration-warning="priority == 'high'"/>
+                <field name="opened_on"/>
+                <field name="deadline"/>
+                <field name="past_sla" column_invisible="1"/>
+                <field name="hours_open"/>
+                <field name="engineer_id" widget="many2one_avatar_user"/>
+                <field name="coverage" widget="badge"/>
+                <field name="state" widget="badge" decoration-success="state in ('resolved','closed')"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_ticket_form" model="ir.ui.view">
+        <field name="name">mp.ticket.form</field>
+        <field name="model">mp.ticket</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_assign" type="object" string="Assign" class="btn-primary" invisible="state != 'new'" groups="ochre_malharpumps.group_service_head"/>
+                    <button name="action_start" type="object" string="On site" class="btn-primary" invisible="state != 'assigned'"/>
+                    <button name="action_resolve" type="object" string="Resolve" class="btn-primary" invisible="state not in ('assigned','in_progress')"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'resolved'" groups="ochre_malharpumps.group_service_head"/>
+                    <button name="action_spares_quote" type="object" string="Spares quotation" invisible="spares_order_id or coverage != 'none'"/>
+                    <button name="%(action_report_service)d" type="action" string="Service report" invisible="state not in ('resolved','closed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,assigned,in_progress,resolved,closed"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not past_sla">
+                    Past SLA: response was due by <field name="deadline" class="d-inline" readonly="1"/>.
+                </div>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="asset_id"/>
+                            <field name="partner_id"/>
+                            <field name="model_id"/>
+                            <field name="ticket_type"/>
+                            <field name="priority"/>
+                            <field name="coverage"/>
+                        </group>
+                        <group>
+                            <field name="opened_on"/>
+                            <field name="deadline"/>
+                            <field name="past_sla"/>
+                            <field name="hours_open"/>
+                            <field name="engineer_id"/>
+                            <field name="amc_id"/>
+                            <field name="spares_order_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="complaint"/>
+                        <field name="root_cause"/>
+                        <field name="resolution"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_mp_ticket_search" model="ir.ui.view">
+        <field name="name">mp.ticket.search</field>
+        <field name="model">mp.ticket</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="asset_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('resolved','closed'))]"/>
+                <filter name="sla" string="Past SLA" domain="[('past_sla', '=', True)]"/>
+                <filter name="mine" string="My tickets" domain="[('engineer_id', '=', uid)]"/>
+                <filter name="g_type" string="Type" context="{'group_by': 'ticket_type'}"/>
+                <filter name="g_eng" string="Engineer" context="{'group_by': 'engineer_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_ticket" model="ir.actions.act_window">
+        <field name="name">Service tickets</field>
+        <field name="res_model">mp.ticket</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <record id="view_mp_amc_list" model="ir.ui.view">
+        <field name="name">mp.amc.list</field>
+        <field name="model">mp.amc</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'running' and days_to_end &lt;= 60">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="days_to_end"/>
+                <field name="visits_per_year"/>
+                <field name="next_visit"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="value" sum="Total"/>
+                <field name="renewal_lead_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'running'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_amc_form" model="ir.ui.view">
+        <field name="name">mp.amc.form</field>
+        <field name="model">mp.amc</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start" class="btn-primary" invisible="state != 'draft'" groups="ochre_malharpumps.group_service_head"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="days_to_end"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="value"/>
+                            <field name="visits_per_year"/>
+                            <field name="next_visit"/>
+                            <field name="renewal_lead_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pumps covered">
+                            <field name="asset_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="model_id"/>
+                                    <field name="site"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Visits and tickets">
+                            <field name="ticket_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="ticket_type"/>
+                                    <field name="opened_on"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_amc" model="ir.actions.act_window">
+        <field name="name">AMC</field>
+        <field name="res_model">mp.amc</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

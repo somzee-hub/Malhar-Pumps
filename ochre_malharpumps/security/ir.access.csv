@@ -1,0 +1,94 @@
+id,name,model_id,group_id/id,operation,domain
+access_pump_model_user,access pump model user,mp.pump.model,ochre_malharpumps.group_user,r,
+access_pump_model_director,access pump model director,mp.pump.model,ochre_malharpumps.group_director,crud,
+access_checklist_tmpl_user,access checklist tmpl user,mp.checklist.template,ochre_malharpumps.group_user,r,
+access_checklist_tmpl_director,access checklist tmpl director,mp.checklist.template,ochre_malharpumps.group_director,crud,
+access_pump_model_eng,access pump model eng,mp.pump.model,ochre_malharpumps.group_eng_head,cru,
+access_job_eng_exec,access job eng exec,mp.job,ochre_malharpumps.group_eng_exec,ru,
+access_job_purchase_exec,access job purchase exec,mp.job,ochre_malharpumps.group_purchase_exec,ru,
+access_job_prod_exec,access job prod exec,mp.job,ochre_malharpumps.group_prod_exec,ru,
+access_job_qc_exec,access job qc exec,mp.job,ochre_malharpumps.group_qc_exec,ru,
+access_job_acc_exec,access job acc exec,mp.job,ochre_malharpumps.group_acc_exec,ru,
+access_job_service_exec,access job service exec,mp.job,ochre_malharpumps.group_service_exec,ru,
+access_job_sales_head,access job sales head,mp.job,ochre_malharpumps.group_sales_head,ru,
+access_job_sales_own,access job sales own,mp.job,ochre_malharpumps.group_sales_exec,ru,"[('user_id', '=', user.id)]"
+access_job_support,access job support,mp.job,ochre_malharpumps.group_support,r,
+access_job_director,access job director,mp.job,ochre_malharpumps.group_director,crud,
+access_unit_user,access unit user,mp.job.unit,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_unit_eng_exec,access unit eng exec,mp.job.unit,ochre_malharpumps.group_eng_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_purchase_exec,access unit purchase exec,mp.job.unit,ochre_malharpumps.group_purchase_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_prod_exec,access unit prod exec,mp.job.unit,ochre_malharpumps.group_prod_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_qc_exec,access unit qc exec,mp.job.unit,ochre_malharpumps.group_qc_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_acc_exec,access unit acc exec,mp.job.unit,ochre_malharpumps.group_acc_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_service_exec,access unit service exec,mp.job.unit,ochre_malharpumps.group_service_exec,cru,"[('job_id', 'access', 'read')]"
+access_unit_director,access unit director,mp.job.unit,ochre_malharpumps.group_director,crud,
+access_material_user,access material user,mp.job.material,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_material_eng_exec,access material eng exec,mp.job.material,ochre_malharpumps.group_eng_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_purchase_exec,access material purchase exec,mp.job.material,ochre_malharpumps.group_purchase_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_prod_exec,access material prod exec,mp.job.material,ochre_malharpumps.group_prod_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_qc_exec,access material qc exec,mp.job.material,ochre_malharpumps.group_qc_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_acc_exec,access material acc exec,mp.job.material,ochre_malharpumps.group_acc_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_service_exec,access material service exec,mp.job.material,ochre_malharpumps.group_service_exec,cru,"[('job_id', 'access', 'read')]"
+access_material_director,access material director,mp.job.material,ochre_malharpumps.group_director,crud,
+access_document_user,access document user,mp.job.document,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_document_eng_exec,access document eng exec,mp.job.document,ochre_malharpumps.group_eng_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_purchase_exec,access document purchase exec,mp.job.document,ochre_malharpumps.group_purchase_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_prod_exec,access document prod exec,mp.job.document,ochre_malharpumps.group_prod_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_qc_exec,access document qc exec,mp.job.document,ochre_malharpumps.group_qc_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_acc_exec,access document acc exec,mp.job.document,ochre_malharpumps.group_acc_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_service_exec,access document service exec,mp.job.document,ochre_malharpumps.group_service_exec,cru,"[('job_id', 'access', 'read')]"
+access_document_director,access document director,mp.job.document,ochre_malharpumps.group_director,crud,
+access_check_user,access check user,mp.job.check,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_check_eng_exec,access check eng exec,mp.job.check,ochre_malharpumps.group_eng_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_purchase_exec,access check purchase exec,mp.job.check,ochre_malharpumps.group_purchase_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_prod_exec,access check prod exec,mp.job.check,ochre_malharpumps.group_prod_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_qc_exec,access check qc exec,mp.job.check,ochre_malharpumps.group_qc_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_acc_exec,access check acc exec,mp.job.check,ochre_malharpumps.group_acc_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_service_exec,access check service exec,mp.job.check,ochre_malharpumps.group_service_exec,cru,"[('job_id', 'access', 'read')]"
+access_check_director,access check director,mp.job.check,ochre_malharpumps.group_director,crud,
+access_milestone_user,access milestone user,mp.job.milestone,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_milestone_eng_exec,access milestone eng exec,mp.job.milestone,ochre_malharpumps.group_eng_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_purchase_exec,access milestone purchase exec,mp.job.milestone,ochre_malharpumps.group_purchase_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_prod_exec,access milestone prod exec,mp.job.milestone,ochre_malharpumps.group_prod_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_qc_exec,access milestone qc exec,mp.job.milestone,ochre_malharpumps.group_qc_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_acc_exec,access milestone acc exec,mp.job.milestone,ochre_malharpumps.group_acc_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_service_exec,access milestone service exec,mp.job.milestone,ochre_malharpumps.group_service_exec,cru,"[('job_id', 'access', 'read')]"
+access_milestone_director,access milestone director,mp.job.milestone,ochre_malharpumps.group_director,crud,
+access_override_user,access override user,mp.gate.override,ochre_malharpumps.group_user,r,"[('job_id', 'access', 'read')]"
+access_override_director,access override director,mp.gate.override,ochre_malharpumps.group_director,crud,
+access_asset_user,access asset user,mp.asset,ochre_malharpumps.group_user,r,
+access_asset_service,access asset service,mp.asset,ochre_malharpumps.group_service_exec,cru,
+access_asset_director,access asset director,mp.asset,ochre_malharpumps.group_director,crud,
+access_ticket_own,access ticket own,mp.ticket,ochre_malharpumps.group_service_exec,ru,"[('engineer_id', '=', user.id)]"
+access_ticket_head,access ticket head,mp.ticket,ochre_malharpumps.group_service_head,crud,
+access_ticket_support,access ticket support,mp.ticket,ochre_malharpumps.group_support,r,
+access_ticket_sales_head,access ticket sales head,mp.ticket,ochre_malharpumps.group_sales_head,r,
+access_ticket_director,access ticket director,mp.ticket,ochre_malharpumps.group_director,crud,
+access_amc_user,access amc user,mp.amc,ochre_malharpumps.group_user,r,
+access_amc_head,access amc head,mp.amc,ochre_malharpumps.group_service_head,cru,
+access_amc_director,access amc director,mp.amc,ochre_malharpumps.group_director,crud,
+access_demo_record_director,access demo record director,mp.demo.record,ochre_malharpumps.group_director,r,
+access_demo_record_system,access demo record system,mp.demo.record,base.group_system,r,
+access_demo_wizard_director,access demo wizard director,mp.demo.wizard,ochre_malharpumps.group_director,crud,
+access_demo_wizard_system,access demo wizard system,mp.demo.wizard,base.group_system,crud,
+access_override_wizard,access override wizard,mp.override.wizard,ochre_malharpumps.group_director,crud,
+access_receipt_wizard,access receipt wizard,mp.receipt.wizard,ochre_malharpumps.group_acc_exec,crud,
+access_access_wizard,access access wizard,mp.access.wizard,ochre_malharpumps.group_director,crud,
+access_settings_wizard,access settings wizard,mp.settings.wizard,ochre_malharpumps.group_director,crud,
+access_sale_order_mp_user,access sale order mp user,sale.order,ochre_malharpumps.group_user,r,
+access_sale_order_line_mp_user,access sale order line mp user,sale.order.line,ochre_malharpumps.group_user,r,
+access_purchase_order_mp_user,access purchase order mp user,purchase.order,ochre_malharpumps.group_user,r,
+access_purchase_order_line_mp_user,access purchase order line mp user,purchase.order.line,ochre_malharpumps.group_user,r,
+access_mrp_production_mp_user,access mrp production mp user,mrp.production,ochre_malharpumps.group_user,r,
+access_product_mp_user,access product mp user,product.product,ochre_malharpumps.group_user,r,
+access_product_tmpl_mp_user,access product tmpl mp user,product.template,ochre_malharpumps.group_user,r,
+access_bom_mp_user,access bom mp user,mrp.bom,ochre_malharpumps.group_user,r,
+access_bom_line_mp_user,access bom line mp user,mrp.bom.line,ochre_malharpumps.group_user,r,
+access_crm_lead_mp_support,access crm lead mp support,crm.lead,ochre_malharpumps.group_support,r,
+access_account_move_mp_support,access account move mp support,account.move,ochre_malharpumps.group_support,r,
+access_account_move_line_mp_support,access account move line mp support,account.move.line,ochre_malharpumps.group_support,r,
+access_account_payment_mp_support,access account payment mp support,account.payment,ochre_malharpumps.group_support,r,
+access_stock_picking_mp_support,access stock picking mp support,stock.picking,ochre_malharpumps.group_support,r,
+access_stock_move_mp_support,access stock move mp support,stock.move,ochre_malharpumps.group_support,r,
+access_res_users_mp_support,access res users mp support,res.users,ochre_malharpumps.group_support,r,
+access_res_users_director,access res users director,res.users,ochre_malharpumps.group_director,r,

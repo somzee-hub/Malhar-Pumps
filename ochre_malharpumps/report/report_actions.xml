@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_offer" model="ir.actions.report">
+        <field name="name">Techno-commercial offer</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_offer</field>
+        <field name="print_report_name">'Offer %s' % object.name</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+    </record>
+    <record id="action_report_test_certificate" model="ir.actions.report">
+        <field name="name">Performance test certificate</field>
+        <field name="model">mp.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_test_certificate</field>
+        <field name="print_report_name">'Test certificate %s' % object.name</field>
+        <field name="binding_model_id" ref="model_mp_job"/>
+    </record>
+    <record id="action_report_dispatch_note" model="ir.actions.report">
+        <field name="name">Dispatch clearance</field>
+        <field name="model">mp.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_dispatch_note</field>
+        <field name="print_report_name">'Dispatch clearance %s' % object.name</field>
+        <field name="binding_model_id" ref="model_mp_job"/>
+    </record>
+    <record id="action_report_warranty" model="ir.actions.report">
+        <field name="name">Warranty certificate</field>
+        <field name="model">mp.job</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_warranty</field>
+        <field name="print_report_name">'Warranty %s' % object.name</field>
+        <field name="binding_model_id" ref="model_mp_job"/>
+    </record>
+    <record id="action_report_service" model="ir.actions.report">
+        <field name="name">Service report</field>
+        <field name="model">mp.ticket</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_service</field>
+        <field name="print_report_name">'Service report %s' % object.name</field>
+        <field name="binding_model_id" ref="model_mp_ticket"/>
+    </record>
+</odoo>

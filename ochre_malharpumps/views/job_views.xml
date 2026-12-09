@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mp_job_list" model="ir.ui.view">
+        <field name="name">mp.job.list</field>
+        <field name="model">mp.job</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="delay_days &gt; 0" decoration-muted="stage == 'closed'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="summary"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="stage" widget="badge" decoration-info="stage in ('order','design','material')" decoration-warning="stage in ('production','testing')" decoration-success="stage in ('released','dispatched','commissioning','closed')"/>
+                <field name="days_in_stage" string="Days in stage"/>
+                <field name="promised_date" optional="show"/>
+                <field name="delay_days" string="Days late"/>
+                <field name="blocker" string="What is stopping it"/>
+                <field name="value" sum="Total" optional="show" groups="ochre_malharpumps.group_acc_exec,ochre_malharpumps.group_sales_head,ochre_malharpumps.group_director,ochre_malharpumps.group_support"/>
+                <field name="override_count" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mp_job_kanban" model="ir.ui.view">
+        <field name="name">mp.job.kanban</field>
+        <field name="model">mp.job</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage" group_create="0" group_delete="0" quick_create="0" records_draggable="0">
+                <field name="delay_days"/>
+                <field name="blocker"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <field name="name" class="fw-bold"/>
+                            <field name="priority" widget="priority" class="ms-auto"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <field name="summary" class="text-muted small"/>
+                        <div t-if="record.blocker.raw_value" class="small text-danger mt-1"><field name="blocker"/></div>
+                        <div class="d-flex mt-1 small">
+                            <span><field name="days_in_stage"/> days in stage</span>
+                            <span t-if="record.delay_days.raw_value &gt; 0" class="ms-auto badge text-bg-danger"><field name="delay_days"/> days late</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_mp_job_search" model="ir.ui.view">
+        <field name="name">mp.job.search</field>
+        <field name="model">mp.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="summary"/>
+                <field name="user_id"/>
+                <filter name="live" string="Live" domain="[('stage', '!=', 'closed')]"/>
+                <filter name="mine" string="My orders" domain="[('user_id', '=', uid)]"/>
+                <filter name="fire" string="Fire pumps" domain="[('is_fire', '=', True)]"/>
+                <filter name="install" string="Installation in scope" domain="[('install', '=', True)]"/>
+                <filter name="export" string="Export" domain="[('export', '=', True)]"/>
+                <separator/>
+                <filter name="g_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                <filter name="g_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                <filter name="g_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_mp_job_form" model="ir.ui.view">
+        <field name="name">mp.job.form</field>
+        <field name="model">mp.job</field>
+        <field name="arch" type="xml">
+            <form string="Works order">
+                <header>
+                    <button name="action_next_stage" type="object" string="Move to next stage" class="btn-primary" invisible="stage == 'closed'"/>
+                    <button name="action_override" type="object" string="Director override" groups="ochre_malharpumps.group_director" invisible="stage == 'closed' or not blocker"/>
+                    <button name="action_create_rfqs" type="object" string="Create RFQs" groups="ochre_malharpumps.group_purchase_exec" invisible="stage not in ('order','design','material','production')"/>
+                    <button name="action_record_tpi" type="object" string="Record inspection" groups="ochre_malharpumps.group_qc_exec" invisible="stage != 'testing' or not tpi_required or tpi_witnessed"/>
+                    <button name="action_receipt" type="object" string="Record receipt" groups="ochre_malharpumps.group_acc_exec" invisible="stage == 'closed'"/>
+                    <button name="action_wasted_visit" type="object" string="Log wasted site visit" groups="ochre_malharpumps.group_service_exec" invisible="stage not in ('dispatched','commissioning') or not install"/>
+                    <button name="%(action_report_test_certificate)d" type="action" string="Test certificate" invisible="stage in ('order','design','material','production')"/>
+                    <button name="%(action_report_dispatch_note)d" type="action" string="Dispatch clearance" invisible="stage not in ('released','dispatched','commissioning','closed')"/>
+                    <button name="%(action_report_warranty)d" type="action" string="Warranty certificate" invisible="not asset_ids"/>
+                    <field name="stage" widget="statusbar"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not blocker">
+                    <strong>Before <field name="next_stage_name" class="d-inline"/>:</strong> <field name="blocker" class="d-inline"/>
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="delay_days == 0 or stage in ('dispatched','commissioning','closed')">
+                    <field name="delay_days" class="d-inline"/> days past the promised dispatch date.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_productions" type="object" class="oe_stat_button" icon="fa-cogs" invisible="not production_ids" groups="mrp.group_mrp_user">
+                            <div class="o_stat_info"><span class="o_stat_text">Manufacturing</span></div>
+                        </button>
+                        <button name="action_open_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="not purchase_ids" groups="purchase.group_purchase_user">
+                            <div class="o_stat_info"><span class="o_stat_text">Purchases</span></div>
+                        </button>
+                        <button name="action_open_invoices" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="invoice_count == 0"
+                                groups="ochre_malharpumps.group_acc_exec,ochre_malharpumps.group_director,ochre_malharpumps.group_support">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <field name="summary" class="text-muted"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="sale_id" options="{'no_open': True}"/>
+                            <field name="user_id" readonly="1"/>
+                            <field name="engineer_id" readonly="stage != 'design'"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                        <group>
+                            <field name="order_date" readonly="1"/>
+                            <field name="promised_date" readonly="1"/>
+                            <field name="stage_date"/>
+                            <field name="days_in_stage"/>
+                            <field name="install" readonly="1"/>
+                            <field name="export" readonly="1"/>
+                            <field name="tpi_required" readonly="1"/>
+                        </group>
+                        <group groups="ochre_malharpumps.group_acc_exec,ochre_malharpumps.group_sales_head,ochre_malharpumps.group_director,ochre_malharpumps.group_support">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="value"/>
+                            <field name="total"/>
+                            <field name="received"/>
+                            <field name="outstanding"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Units and tests" name="units">
+                            <field name="unit_ids" create="0" delete="0">
+                                <list editable="bottom" decoration-danger="test_result == 'fail'" decoration-success="test_result == 'pass'">
+                                    <field name="serial" readonly="1"/>
+                                    <field name="model_id" readonly="1"/>
+                                    <field name="is_meter" column_invisible="1"/>
+                                    <field name="is_fire" column_invisible="1"/>
+                                    <field name="rated_flow" readonly="1" string="Rated Q"/>
+                                    <field name="rated_head" readonly="1" string="Rated H"/>
+                                    <field name="test_flow" string="Q (m3/h)" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="test_head" string="H (m)" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="test_power_kw" string="kW in" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="test_efficiency" string="Eff %" invisible="is_meter"/>
+                                    <field name="head_150" string="H @150%" optional="show" readonly="parent.stage != 'testing' or test_date" invisible="not is_fire"/>
+                                    <field name="shutoff_head" string="Shut-off H" optional="show" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="hydro_required" string="Hydro needed" optional="show" invisible="is_meter"/>
+                                    <field name="hydro_pressure" string="Hydro" optional="show" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="hydro_minutes" string="Min" optional="show" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="leak" optional="hide" readonly="parent.stage != 'testing' or test_date" invisible="is_meter"/>
+                                    <field name="meter_error" string="Error %" optional="show" readonly="parent.stage != 'testing' or test_date" invisible="not is_meter"/>
+                                    <field name="test_result" widget="badge" decoration-success="test_result == 'pass'" decoration-danger="test_result == 'fail'"/>
+                                    <field name="fail_reason" optional="show"/>
+                                    <field name="test_date" column_invisible="1"/>
+                                    <button name="action_record_test" type="object" string="Record test" icon="fa-check" invisible="test_date or parent.stage != 'testing'" groups="ochre_malharpumps.group_qc_exec"/>
+                                    <button name="action_retest" type="object" string="Retest" icon="fa-refresh" invisible="test_result != 'fail' or parent.stage != 'testing'" groups="ochre_malharpumps.group_qc_exec"/>
+                                </list>
+                            </field>
+                            <group string="Third-party inspection" invisible="not tpi_required">
+                                <group>
+                                    <field name="tpi_agency"/>
+                                    <field name="tpi_witnessed" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="tpi_by"/>
+                                    <field name="tpi_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Materials" name="materials">
+                            <field name="material_ids">
+                                <list editable="bottom" decoration-danger="status == 'late'" decoration-success="status in ('received','stock')" decoration-warning="status == 'to_order' and long_lead">
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="long_lead"/>
+                                    <field name="source"/>
+                                    <field name="vendor_id"/>
+                                    <field name="purchase_id"/>
+                                    <field name="ordered_qty"/>
+                                    <field name="received_qty"/>
+                                    <field name="expected_date"/>
+                                    <field name="late_days"/>
+                                    <field name="status" widget="badge" decoration-danger="status == 'late'" decoration-success="status in ('received','stock')"/>
+                                </list>
+                            </field>
+                            <field name="production_ids" readonly="1" groups="mrp.group_mrp_user">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Datasheets and drawings" name="drawings">
+                            <field name="document_ids">
+                                <list editable="bottom" decoration-danger="late" decoration-success="state == 'approved'">
+                                    <field name="name"/>
+                                    <field name="doc_type"/>
+                                    <field name="rev_label"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'comments'" decoration-info="state == 'submitted'"/>
+                                    <field name="submitted_date" readonly="1"/>
+                                    <field name="submitted_by" readonly="1" optional="show"/>
+                                    <field name="days_with_customer"/>
+                                    <field name="late" column_invisible="1"/>
+                                    <field name="approved_date" readonly="1"/>
+                                    <field name="approved_by" readonly="1" optional="hide"/>
+                                    <field name="remarks" optional="show"/>
+                                    <button name="action_submit" type="object" string="Send" icon="fa-paper-plane" invisible="state not in ('draft','comments')" groups="ochre_malharpumps.group_eng_exec"/>
+                                    <button name="action_comments" type="object" string="Comments" icon="fa-comment" invisible="state != 'submitted'" groups="ochre_malharpumps.group_eng_exec"/>
+                                    <button name="action_approve" type="object" string="Approved" icon="fa-thumbs-up" invisible="state != 'submitted'" groups="ochre_malharpumps.group_eng_exec"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Production" name="production">
+                            <field name="production_check_ids">
+                                <list create="0" delete="0" decoration-success="done">
+                                    <field name="name"/>
+                                    <field name="done"/>
+                                    <field name="done_by"/>
+                                    <field name="done_date"/>
+                                    <button name="action_toggle" type="object" string="Tick" icon="fa-check-square-o" groups="ochre_malharpumps.group_prod_exec"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Payment plan" name="payments" groups="ochre_malharpumps.group_acc_exec,ochre_malharpumps.group_sales_head,ochre_malharpumps.group_director,ochre_malharpumps.group_support">
+                            <field name="milestone_ids">
+                                <list editable="bottom" create="0" decoration-success="state == 'received'" decoration-danger="overdue_days &gt; 0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="pct"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="due_date"/>
+                                    <field name="received_amount" sum="Received"/>
+                                    <field name="received_date"/>
+                                    <field name="balance" sum="Balance"/>
+                                    <field name="overdue_days"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'received'" decoration-warning="state == 'partial'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Dispatch" name="dispatch">
+                            <group>
+                                <group>
+                                    <field name="lr_number" readonly="stage not in ('released','dispatched')"/>
+                                    <field name="transporter" readonly="stage not in ('released','dispatched')"/>
+                                    <field name="vehicle_no" readonly="stage not in ('released','dispatched')"/>
+                                </group>
+                                <group>
+                                    <field name="eway_bill" readonly="stage not in ('released','dispatched')" invisible="export"/>
+                                    <field name="shipping_bill" readonly="stage not in ('released','dispatched')" invisible="not export"/>
+                                    <field name="dispatch_date" readonly="stage not in ('released','dispatched')"/>
+                                    <field name="delivered_date" readonly="stage != 'dispatched'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Commissioning" name="commissioning" invisible="not install">
+                            <group>
+                                <group>
+                                    <field name="site_ready" readonly="stage not in ('dispatched','commissioning')"/>
+                                    <field name="commissioning_date" readonly="stage != 'commissioning'"/>
+                                </group>
+                                <group>
+                                    <field name="wasted_visits"/>
+                                    <field name="wasted_cost"/>
+                                </group>
+                            </group>
+                            <field name="commissioning_check_ids">
+                                <list create="0" delete="0" decoration-success="done">
+                                    <field name="name"/>
+                                    <field name="done"/>
+                                    <field name="done_by"/>
+                                    <field name="done_date"/>
+                                    <button name="action_toggle" type="object" string="Tick" icon="fa-check-square-o" groups="ochre_malharpumps.group_service_exec"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Installed pumps" name="assets" invisible="not asset_ids">
+                            <field name="asset_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="model_id"/>
+                                    <field name="install_date"/>
+                                    <field name="warranty_end"/>
+                                    <field name="coverage" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Overrides" name="overrides" invisible="not override_ids">
+                            <field name="override_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="user_id"/>
+                                    <field name="from_stage"/>
+                                    <field name="to_stage"/>
+                                    <field name="reason"/>
+                                    <field name="issues"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                    <field name="purchase_ids" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mp_job" model="ir.actions.act_window">
+        <field name="name">Works orders</field>
+        <field name="res_model">mp.job</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_live': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No works orders yet</p>
+            <p>A works order opens by itself when a pump quotation is confirmed.</p>
+        </field>
+    </record>
+
+    <!-- units, materials and drawings across orders -->
+    <record id="view_mp_unit_list" model="ir.ui.view">
+        <field name="name">mp.job.unit.list</field>
+        <field name="model">mp.job.unit</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="test_result == 'fail'" decoration-success="test_result == 'pass'">
+                <field name="job_id"/>
+                <field name="serial"/>
+                <field name="model_id"/>
+                <field name="rated_flow"/>
+                <field name="rated_head"/>
+                <field name="test_flow"/>
+                <field name="test_head"/>
+                <field name="test_efficiency"/>
+                <field name="test_result" widget="badge" decoration-success="test_result == 'pass'" decoration-danger="test_result == 'fail'"/>
+                <field name="fail_reason"/>
+                <field name="attempts" optional="show"/>
+                <field name="test_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_unit_search" model="ir.ui.view">
+        <field name="name">mp.job.unit.search</field>
+        <field name="model">mp.job.unit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="serial"/>
+                <field name="job_id"/>
+                <field name="model_id"/>
+                <filter name="failed" string="Failed" domain="[('test_result', '=', 'fail')]"/>
+                <filter name="tested" string="Tested" domain="[('test_result', '!=', 'pending')]"/>
+                <filter name="g_model" string="Model" context="{'group_by': 'model_id'}"/>
+                <filter name="g_result" string="Result" context="{'group_by': 'test_result'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_unit" model="ir.actions.act_window">
+        <field name="name">Test register</field>
+        <field name="res_model">mp.job.unit</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_tested': 1}</field>
+    </record>
+
+    <record id="view_mp_material_list" model="ir.ui.view">
+        <field name="name">mp.job.material.list</field>
+        <field name="model">mp.job.material</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="status == 'late'" decoration-success="status in ('received','stock')">
+                <field name="job_id"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="long_lead"/>
+                <field name="vendor_id"/>
+                <field name="purchase_id"/>
+                <field name="unit_cost" optional="hide"/>
+                <field name="received_qty"/>
+                <field name="expected_date"/>
+                <field name="late_days"/>
+                <field name="status" widget="badge" decoration-danger="status == 'late'" decoration-success="status in ('received','stock')"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_material_search" model="ir.ui.view">
+        <field name="name">mp.job.material.search</field>
+        <field name="model">mp.job.material</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="vendor_id"/>
+                <field name="job_id"/>
+                <filter name="long" string="Long lead" domain="[('long_lead', '=', True)]"/>
+                <filter name="open" string="Open orders" domain="[('job_id.stage', 'in', ('order','design','material','production'))]"/>
+                <filter name="g_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_material" model="ir.actions.act_window">
+        <field name="name">Materials by works order</field>
+        <field name="res_model">mp.job.material</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1, 'search_default_long': 1}</field>
+    </record>
+
+    <record id="view_mp_document_list" model="ir.ui.view">
+        <field name="name">mp.job.document.list</field>
+        <field name="model">mp.job.document</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="late" decoration-success="state == 'approved'">
+                <field name="job_id"/>
+                <field name="name"/>
+                <field name="rev_label"/>
+                <field name="state" widget="badge"/>
+                <field name="submitted_date"/>
+                <field name="days_with_customer"/>
+                <field name="late" column_invisible="1"/>
+                <field name="approved_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_mp_document" model="ir.actions.act_window">
+        <field name="name">Drawings with customers</field>
+        <field name="res_model">mp.job.document</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('state', '!=', 'approved')]</field>
+    </record>
+
+    <record id="view_mp_override_list" model="ir.ui.view">
+        <field name="name">mp.gate.override.list</field>
+        <field name="model">mp.gate.override</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="date"/>
+                <field name="job_id"/>
+                <field name="user_id"/>
+                <field name="from_stage"/>
+                <field name="to_stage"/>
+                <field name="reason"/>
+                <field name="issues"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_mp_override" model="ir.actions.act_window">
+        <field name="name">Gate overrides</field>
+        <field name="res_model">mp.gate.override</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

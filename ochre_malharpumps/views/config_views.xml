@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_mp_list" model="ir.ui.view">
+        <field name="name">res.users.list.pumpworks</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="name"/>
+                <field name="login"/>
+                <field name="mp_role"/>
+                <field name="login_date" optional="show"/>
+                <button name="action_mp_change_access" type="object" string="Change access" icon="fa-key" groups="ochre_malharpumps.group_director"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_mp_users" model="ir.actions.act_window">
+        <field name="name">Users and roles</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_users_mp_list"/>
+        <field name="domain">[('share', '=', False), ('login', '!=', '__system__')]</field>
+    </record>
+
+    <record id="client_action_mp_cockpit" model="ir.actions.client">
+        <field name="name">Works Cockpit</field>
+        <field name="tag">ochre_malharpumps.cockpit</field>
+    </record>
+</odoo>
