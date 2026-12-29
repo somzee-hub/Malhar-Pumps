@@ -1,8 +1,49 @@
 ![Ochre](static/src/img/ochre-logo.png)
 
-# Pump Works by Ochre: Malhar Pumps demo (Odoo 20)
+# Malhar Pumps: Manufacturing, Projects and Purchase (Odoo 20)
 
-Module `ochre_malharpumps`, version 20.0.1.0.0, licence OPL-1, author Ochre Tech and Marketing Pvt Ltd (ochre.digital).
+Module `ochre_malharpumps`, version 20.0.3.0.0, licence OPL-1, author Ochre Tech and Marketing Pvt Ltd (ochre.digital).
+
+## 0. What is new in 20.0.3.0.0
+
+Menu: Manufacturing, Plan and Predict.
+
+| Feature | Where | How it works |
+|---|---|---|
+| Orders that will be late, and why | Predictions; expected dispatch on the works order and project | Usual days per stage, open parts with each vendor's usual delay, machine hours left |
+| Shortages before they stop the line | Predictions | Need date of each part against stock and expected arrival; names a quicker vendor when there is one |
+| Margin lost while the job runs | Predictions; Cost sheet on the project | Quoted against expected cost for material, machining, job work and testing, per pump. Warns the Production Head once at 1.5 points |
+| Scrap risk by machine, shift and heat | Predictions; flag on the planner card | Past rejection, pulled towards the usual rate when few pieces were checked |
+| Spares and stock forecast | Predictions | Hold level from 12 months of issues and pumps in service. Dead after 180 days without issue, with rupees locked |
+| Castings and job work | Castings at Job Work, Casting Heats, Machining Inspection | Challans with due date and GST return limit; rejection by foundry, job worker and heat |
+| Drag and drop planning | Shop Planner | By machine, by operator, and maintenance. Flags clashes with maintenance and earlier operations |
+| Next operation starts on part quantity | Standard Odoo: Continuous Production on the bill of materials | Switched on for CF-25, CF-50, PP-40, GP-25, BDP-1 and WM-15 |
+| Ask the Factory | Ask the Factory | English or Hinglish. Matches topics and names; it is not a language model. Commands (create RFQ, move stage, follow up) run only after a click |
+| AI assistants (MCP) | `/malhar/mcp`, Bearer Odoo API key | Reads answers and forecasts with the user's own rights. Creating and updating is off until Stage Settings, `mcp_write` = 1 |
+| Pump monitoring, phase two | Service, Pump Monitoring | A kit posts JSON to `/malhar/monitor/<kit key>`. Over the limit it opens one service ticket. Demo readings are simulated |
+
+Settings: Configuration, Malhar Pumps, Stage Settings. All rates, part lives, rejection history and readings in the demo are samples.
+
+## 0.1 What changed in 20.0.2.0.0
+
+No separate app any more. Everything sits inside the standard Manufacturing, Project, Purchase and Sales apps.
+
+| Asked on the call of 15 December 2026 | Where it is |
+|---|---|
+| Order stages: Order Accepted, Drawings, Material Planning, Production, Performance Testing, QC, Dispatched | Strip on top of the manufacturing order, project and sales order. Manufacturing, Order Stages |
+| Sales order opens the manufacturing order and the project | Confirm a pump quotation: works order, project with one task per stage, manufacturing orders and job cards open together |
+| Purchase project by project | Purchase, Orders, Project-wise Purchases and Project-wise Materials. Project is on the purchase order header and list |
+| All costs of a customised project in one place | Cost sheet tab on the project; Manufacturing, Reporting, Project Cost Sheet |
+| Automated job cards | Work orders made from the bill of materials; Print job card on the manufacturing order |
+| Time taken on every machine | Manufacturing, Reporting, Machine Time: planned, actual, over planned and cost |
+| Production drawings | Drawings tab on the manufacturing order. Released by the Engineering Head; the revision prints on the job card |
+| Some items are ready stock | Trading items make a delivery only, no works order (butterfly valve order, Jamnagar Salt) |
+
+Rules added: a machine cannot start before the order reaches Production; the project stage follows the works order and cannot be dragged; a purchase order raised from the project lands on the works order; four final QC checks before dispatch.
+
+Upgrading from 20.0.1.0.0 keeps existing records: each works order gets its project, and orders not yet in production get manufacturing orders and job cards. For the full demo (machine time, drawings, QC checks), press Reload in Configuration, Malhar Pumps, Demo Data.
+
+Machine rates, operation times and the two drawings are samples to replace with Malhar's own.
 
 ## 1. What it is
 
@@ -12,7 +53,7 @@ One record, the Works Order, carries every pump order from enquiry to service: d
 
 Reusable for any pump, valve, flowmeter or rotating equipment maker in India. Client names, users and data live only in the demo loader and the install hook.
 
-It depends only on Community apps (CRM, Sales, Purchase, Inventory, Manufacturing, Invoicing, Employees, Indian accounting), so the same zip installs on Community and Enterprise.
+It depends only on Community apps (CRM, Sales, Purchase, Inventory, Manufacturing, Project, Invoicing, Employees, Indian accounting), so the same zip installs on Community and Enterprise.
 
 Public sources were thin (no volumes, plant details or customer names), so volumes, customers and vendors are assumptions to replace after the first conversation.
 
@@ -34,13 +75,13 @@ Every screen in the run sheet serves one of these.
 | Castings, seals, motors and diesel engines ordered late | Materials built from the bill of materials, long-lead flag, one-click RFQs per vendor, late days; gate before Production (not ordered has no override) |
 | Pumps leave without a proper test | Performance test per serial: flow, head, input power, efficiency against catalogue, hydro pressure and hold time; fire pumps also at 150% flow and shut-off (NFPA 20). Failed unit blocks release, no override, retest history kept |
 | Fire pumps dispatched before the TAC inspector visits | Third-party inspection gate, no override |
-| Ready stock goes out unpaid | Gate out of QC Released: balance before dispatch, LR number, e-way bill or shipping bill. Payment can be overridden by a Director; documents cannot |
+| Ready stock goes out unpaid | Gate out of QC: balance before dispatch, LR number, e-way bill or shipping bill. Payment can be overridden by a Director; documents cannot |
 | Purchase approvals by phone | PO above 2 L needs the Purchase Head, above 10 L a Director; the person who raised it cannot approve it |
 | Site not ready, service engineer visits wasted | Commissioning gate on site readiness; wasted visits and their cost logged; 10% held until commissioning |
 | Warranty claims and AMC renewals missed | Installed pump register made at dispatch, warranty 18 months from dispatch or 12 from commissioning, whichever is earlier; AMC with visits; daily job opens preventive tickets and renewal opportunities |
 | Owner has no single view | Works Cockpit |
 
-Process line: Enquiry and pump selection, Quotation, Order Accepted, Datasheet and Drawings, Material Planning, Production, Performance Testing, QC Released, Dispatched, Installation and Commissioning, Closed, then Service and AMC.
+Process line: Enquiry and pump selection, Quotation, Order Accepted, Drawings, Material Planning, Production, Performance Testing, QC, Dispatched, Installation, Closed, then Service and AMC.
 
 ## 4. Access levels and users
 
@@ -50,7 +91,7 @@ Process line: Enquiry and pump selection, Quotation, Order Accepted, Datasheet a
 | L2 | Director | Every department, margin and purchase approvals, gate overrides (not on tests, inspection or documents), Give Access, Settings, Demo Data. No Odoo admin rights. |
 | L3 | Department heads | Their department in full and approvals in it |
 | L4 | Executives | Their work; sales executives see only their own enquiries and orders, service engineers only their own tickets (enforced on the server) |
-| Support | View only | Reads every Pump Works record, changes nothing. For IT, auditors, Ochre support. |
+| Support | View only | Reads every works order record, changes nothing. For IT, auditors, Ochre support. |
 
 Password for every user: `1234`.
 
@@ -76,7 +117,7 @@ Password for every user: `1234`.
 | chirag | Chirag Patel | Service Head | L3 |
 | mitesh | Mitesh Barot | Service Engineer (own tickets) | L4 |
 | sagar | Sagar Dave | Service Engineer (own tickets) | L4 |
-| falguni | Falguni Bhatt | HR and Admin (no Pump Works role) | |
+| falguni | Falguni Bhatt | HR and Admin (no works role) | |
 | tejas | Tejas Pandya | Support, view only | |
 
 Licensed users in the demo: 21 internal users for the customer, plus the Ochre admin. Machinist, fitter, welder, test bed operator, painter and service technician (6 people) are employees only, with no login. Director names are taken from the public website; every email is on example.com.
@@ -86,7 +127,7 @@ Give Access (Configuration, Give access, Director only): pick an existing or new
 ## 5. Install
 
 1. Create the database with country India, or set the company country to India before Accounting installs, so the Indian chart and GST taxes load.
-2. Odoo.sh: put the `ochre_malharpumps` folder (unzipped) at the root of the branch and push. Development builds run Odoo's tests: the module detects the test run and stays standard (`admin` / `admin`, company unchanged, no demo). Log in and use Pump Works, Configuration, Demo Data, Load. For the client demo, use a staging branch or a fresh database without Odoo demo data, with country India.
+2. Odoo.sh: put the `ochre_malharpumps` folder (unzipped) at the root of the branch and push. Development builds run Odoo's tests: the module detects the test run and stays standard (`admin` / `admin`, company unchanged, no demo). Log in and use Manufacturing, Configuration, Malhar Pumps, Demo Data, Load. For the client demo, use a staging branch or a fresh database without Odoo demo data, with country India.
 3. Self-hosted: copy `ochre_malharpumps` into the addons path, restart, then `odoo-bin -c odoo.conf -d <db> -i ochre_malharpumps --stop-after-init`.
 4. Odoo Online cannot install a module with Python code. Use Odoo.sh or a self-hosted server.
 
@@ -98,7 +139,7 @@ Company name and town are the prospect's. Address line, email, phone and GSTIN a
 
 ## 7. Demo data
 
-Pump Works, Configuration, Demo Data (Director and Ochre admin):
+Manufacturing, Configuration, Malhar Pumps, Demo Data (Director and Ochre admin):
 
 - Load: builds the scenario in about 35 seconds.
 - Reload: removes and loads again, dated from today. Use it the evening before or the morning of the demo.
@@ -115,19 +156,19 @@ The data holds 15 works orders worth 76.9 L (11 live worth 50.4 L), 105 tested u
 | WO/005 | Al Noor Industrial Trading, Dubai | Closed | Export drum pumps, 50% advance, shipping bill, paid |
 | WO/006 | Malwa Water Services | Dispatched | Flowmeters and meters dispatched on credit by override, invoice 22 days overdue |
 | WO/007 | Vapi Textile Processors | Dispatched | Mud pumps with installation; site not ready, one wasted visit, 10% held |
-| WO/008 | Shree Ambica Distilleries, Kolhapur | QC Released, 15 days late | Tested and ready 16 days, balance 2.78 L not paid, no LR or e-way bill |
+| WO/008 | Shree Ambica Distilleries, Kolhapur | QC, 15 days late | Tested and ready 16 days, balance 2.78 L not paid, no LR or e-way bill |
 | WO/009 | Riverfront Heights Developers | Performance Testing, 10 days late | All units passed, TAC inspector not yet witnessed, no override |
 | WO/010 | Saurashtra Life Sciences | Performance Testing, 5 days late | CF-25 unit 07 failed: head 21.4 m, 7% short of 23 m |
 | WO/011 | Sabarmati Dairy Foods | Production | MO open, 3 production checks open, promised in 5 days |
 | WO/012 | Narmada Agro Chemicals | Material Planning | Rajkot SS castings 6 days late, SiC seals not ordered |
-| WO/013 | Pune Paints and Pigments | Datasheet and Drawings | GA drawing with the customer 19 days |
+| WO/013 | Pune Paints and Pigments | Drawings | GA drawing with the customer 19 days |
 | WO/014 | Unjha Spice Processors | Order Accepted | Advance in, ready to move |
 | WO/015 | Kalupur Logistics Park | Order Accepted | Fire pump set 15.9 L, advance 5.6 L not received in 18 days |
 
 Waiting for the presenter (each usable once; also on the Demo Data screen):
 
 1. gaurang: Dahej Tank Terminals quotation at 16.2% margin, below the 18% floor. kunal cannot confirm it. gaurang approves, kunal confirms: a works order opens with units, materials, drawings, checklists and the payment plan.
-2. hetal: Kalupur, record the advance; kunal moves it to Datasheet and Drawings. riya moves Unjha.
+2. hetal: Kalupur, record the advance; kunal moves it to Drawings. riya moves Unjha.
 3. bhavin: Pune Paints GA drawing. jigar sent it, so he cannot record the approval. bhavin records it and moves the order on.
 4. dharmesh: Narmada, Create RFQs raises the Seal Tech request in one click. The Director override is refused while seals are not ordered.
 5. hardik: Saurashtra unit 07, Retest, enter a head of 23.4 m, Record test; ketan releases.
@@ -147,11 +188,11 @@ Written into the history:
 
 ## 8. Works Cockpit
 
-Client action under Pump Works, Works Cockpit. Rows: Sales, Execution, Cash blocked, Service and control, then works orders by stage and live orders worst first with what is stopping each. Every tile opens the records behind it. Money shows only to Directors, Accounts and department heads. Amounts in lakh and crore. Works on a phone.
+Manufacturing, Cockpit. Rows: Sales, Execution, Cash blocked, Service and control, then works orders by stage and live orders worst first with what is stopping each. Every tile opens the records behind it. Money shows only to Directors, Accounts and department heads. Amounts in lakh and crore. Works on a phone.
 
 ## 9. Settings worth knowing
 
-Configuration, Settings (Director). Stored as system parameters `ochre_malharpumps.*`.
+Configuration, Malhar Pumps, Stage Settings (Director). Stored as system parameters `ochre_malharpumps.*`.
 
 | Setting | Default |
 |---|---|
@@ -172,7 +213,7 @@ Configuration, Settings (Director). Stored as system parameters `ochre_malharpum
 | Open AMC renewal before end | 60 days |
 | PO needs Purchase Head / Director above | 2 L / 10 L |
 
-Pump models with flow and head ranges, catalogue efficiency, motor, MOC, seal and lead time are under Configuration, Pump and meter models. Checklist templates are editable.
+Pump models with flow and head ranges, catalogue efficiency, motor, MOC, seal and lead time are under Products, Pump and Meter Models. Checklist templates are editable.
 
 ## 10. How the figures are worked out
 
@@ -211,16 +252,14 @@ Two browsers: one as `gaurang` (Director), one switching between the other login
 
 ## 12. Tested
 
-Odoo 20.0 Community, source of 9 Dec 2026, Python 3.13, PostgreSQL 16.
+Version 20.0.3.0.0 on Odoo 20.0 Community, Python 3.13, PostgreSQL 16, Indian chart:
 
-- Fresh install with the Indian chart: no errors or warnings from the module; demo loads in the install.
-- Install as Odoo.sh development builds do (test mode): admin, company and demo left standard.
-- 108 checks as the real users, all pass: margin floor and Director approval, own-records scope for sales and service, every stage gate both ways, wrong department refused, override refused on tests, inspection and documents, override with written reason, maker and checker on drawings and purchase orders, purchase limits, receipts only by Accounts, test readings only by QC, dispatch raising delivery, invoice with 18% GST (IGST interstate) and installed pumps, support view only, Give Access, settings and demo data Director only, cockpit money hidden from executives, no customer user with admin rights, no queued mail.
-- Five PDF reports render: techno-commercial offer, performance test certificate, dispatch clearance, warranty certificate, service report.
-- Remove and Reload as the Director: every demo record, stock move and quant goes; counts identical after reload.
-- Browser sweep of every Pump Works menu and its first record as Director, Ochre admin and 14 other roles: no errors. Cockpit checked at desktop and phone width.
+- Fresh install with demo; upgrade from 20.0.1.0.0 and 20.0.2.0.0; Remove and Reload.
+- Stage gates, project link, purchase link, start of a machine before Production, finish of a manufacturing order, retest, QC and dispatch, each as the user who owns the step.
+- Screens opened in a browser as nine roles; job card, offer and test certificate printed.
+- Planner drag and drop, monitoring address and MCP address, including wrong keys and bad readings.
 
-Not tested: Enterprise and Odoo.sh builds, multi-company, real mail server and devices. The test box had no internet and an unpatched wkhtmltopdf, so reports show no company header and footer there.
+Not tested: Enterprise and the Odoo.sh build. Try it on a staging branch first.
 
 ## 13. Checklist before a client demo
 

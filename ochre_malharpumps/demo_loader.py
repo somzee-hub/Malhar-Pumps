@@ -1,4 +1,4 @@
-"""Demo scenario for Pump Works (Malhar Pumps). Load, unload, is_loaded.
+"""Demo scenario for Malhar Pumps. Load, unload, is_loaded.
 
 Every record moves through the same button methods the users press, as the user who owns the step,
 so the scenario proves the gates. Dates are relative to today and backdated after each move.
@@ -9,6 +9,7 @@ from datetime import datetime, time, timedelta
 from dateutil.relativedelta import relativedelta
 
 from odoo import fields
+from odoo.tools import BinaryBytes, file_open
 
 from .hooks import gstin
 
@@ -16,7 +17,8 @@ _logger = logging.getLogger(__name__)
 
 TRACKED = ['res.partner', 'product.supplierinfo', 'crm.lead', 'sale.order', 'mp.job', 'purchase.order',
            'mrp.production', 'stock.picking', 'stock.move', 'stock.quant', 'account.move', 'account.payment',
-           'mp.asset', 'mp.ticket', 'mp.amc', 'mp.gate.override', 'mail.activity']
+           'project.project', 'project.task', 'mp.asset', 'mp.ticket', 'mp.amc', 'mp.gate.override', 'mail.activity',
+           'mp.heat', 'mp.jobwork', 'mp.inspection', 'mp.monitor', 'maintenance.request']
 
 # key: name, city, state xmlid suffix, GST state code, PAN body (placeholder)
 CUSTOMERS = {
@@ -55,6 +57,8 @@ VENDORS = {
     'panels': ('Naroda Panel Works', 'Ahmedabad', 'gj', '24', 'AAKFN0110K'),
     'flow': ('Electro Flow Sensors Pvt Ltd', 'Pune', 'mh', '27', 'AACCE0111L'),
     'brass': ('Jamnagar Brass Components', 'Jamnagar', 'gj', '24', 'AAKFJ0112M'),
+    'jw_odhav': ('Odhav Machine Works', 'Ahmedabad', 'gj', '24', 'AAKFO0113N'),
+    'jw_vatva': ('Vatva Turning Centre', 'Ahmedabad', 'gj', '24', 'AAKFV0114P'),
 }
 
 # component code: [(vendor, price, delay days)]  first vendor is the default
@@ -115,7 +119,7 @@ def load(env):
         rows += [{'res_model': m, 'res_id': i} for i in new.ids]
     env['mp.demo.record'].sudo().create(rows)
     env['mail.mail'].sudo().search([('state', 'in', ('outgoing', 'exception'))]).unlink()
-    _logger.info('Pump Works demo loaded: %d records tracked', len(rows))
+    _logger.info('Malhar Pumps demo loaded: %d records tracked', len(rows))
     return True
 
 
@@ -131,6 +135,15 @@ class Demo:
         self.models = {m.code: m for m in self.env['mp.pump.model'].search([])}
         self.prod = {p.default_code: p for p in self.env['product.product'].search([('default_code', '!=', False)])}
         self.jobs = {}
+        self.files = {}
+        for doc_type in ('ga_drawing', 'production'):
+            with file_open('ochre_malharpumps/static/demo/%s.pdf' % (doc_type if doc_type == 'ga_drawing' else 'production_drawing'), 'rb') as fh:
+                self.files[doc_type] = BinaryBytes(fh.read())
+        emps = {e.name: e for e in self.env['hr.employee'].search([])}
+        crew = lambda n: emps.get(n, self.env['hr.employee'])
+        self.operators = {'VMC-1': crew('Bharat Vaghela'), 'CNC-1': crew('Bharat Vaghela'), 'BAL-1': crew('Jayesh Makwana'),
+                          'WLD-1': crew('Rakesh Thakor'), 'ASM-1': crew('Jayesh Makwana'), 'PNT-1': crew('Manish Rabari')}
+        self.loss = self.env['mrp.workcenter.productivity.loss'].search([('loss_type', '=', 'productive')], limit=1)
 
     # ---------------------------------------------------------------- helpers
     def d(self, days_ago):
@@ -185,6 +198,13 @@ class Demo:
         for code, qty in (('C-SHAFT', 60), ('C-BRG', 60), ('C-FAST', 200), ('C-TUBE-BDP', 45), ('C-WM-BODY', 120)):
             quants |= Quant.create({'product_id': self.prod[code].id, 'location_id': loc.id, 'inventory_quantity': qty})
         quants.action_apply_inventory()
+        # parts of discontinued models, not issued for over a year
+        dead = Quant
+        for code, qty in (('C-CI-IMP65', 38), ('C-MOT-9.3', 4), ('C-SEAL-45', 14), ('C-BRG-6312', 22)):
+            dead |= Quant.create({'product_id': self.prod[code].id, 'location_id': loc.id, 'inventory_quantity': qty})
+        dead.action_apply_inventory()
+        self.sql('UPDATE stock_quant SET in_date=%s WHERE product_id IN %s AND location_id=%s',
+                 (self.dt(430), tuple(self.prod[c].id for c in ('C-CI-IMP65', 'C-MOT-9.3', 'C-SEAL-45', 'C-BRG-6312')), loc.id))
 
     # ---------------------------------------------------------------- sales
     def lead(self, cust, user, name, model=None, qty=1, flow=0, head=0, app='process', liquid='Water', days=10, stage=None,
@@ -235,6 +255,17 @@ class Demo:
             else:
                 ms.due_date = job.promised_date + timedelta(days=30)
         job.sudo().with_context(mp_stage_move=True).write({'order_date': self.d(days), 'stage_date': self.d(days)})
+        placed = self.d(days)
+        job.project_id.with_context(mp_stage_move=True).write({'date_start': placed, 'date': max(job.promised_date, placed)})
+        for i, task in enumerate(job.project_id.tasks.sorted('sequence')):
+            due = placed + timedelta(days=round((job.promised_date - placed).days * min(i + 1, 7) / 7.0))
+            self.sql('UPDATE project_task SET date_deadline=%s WHERE id=%s', (datetime.combine(due, time(12, 30)), task.id))
+        start = max(job.promised_date - timedelta(days=12), placed)
+        for mo in job.production_ids:
+            self.sql('UPDATE mrp_production SET date_start=%s, date_deadline=%s, create_date=%s WHERE id=%s',
+                     (datetime.combine(start, time(3, 30)), datetime.combine(job.promised_date, time(12, 30)), self.dt(days), mo.id))
+        for doc in job.document_ids.filtered(lambda d: d.doc_type in self.files):
+            doc.write({'attachment': self.files[doc.doc_type], 'attachment_name': '%s %s.pdf' % (job.name.replace('/', '-'), doc.name)})
         self.jobs[key] = job
         return job
 
@@ -258,7 +289,7 @@ class Demo:
         """Send every drawing sent_days ago; approve approved_days ago except names in keep (left with customer)."""
         job.sudo().engineer_id = self.u['jigar']
         keep = keep or []
-        for doc in job.document_ids:
+        for doc in job.document_ids.filtered(lambda d: d.doc_type != 'production'):
             doc.with_env(self.as_('jigar')).action_submit()
             doc.sudo().submitted_date = self.d(sent_days)
             if doc.doc_type in keep:
@@ -268,6 +299,10 @@ class Demo:
                 doc.with_env(self.as_('jigar')).action_submit()
                 doc.sudo().submitted_date = self.d(comments[doc.doc_type])
             if approved_days is not None:
+                doc.with_env(self.as_('bhavin')).action_approve()
+                doc.sudo().approved_date = self.d(approved_days)
+        if approved_days is not None and not keep:
+            for doc in job.document_ids.filtered(lambda d: d.doc_type == 'production'):
                 doc.with_env(self.as_('bhavin')).action_approve()
                 doc.sudo().approved_date = self.d(approved_days)
 
@@ -346,6 +381,38 @@ class Demo:
             self.receive(po, max(days, floor))
 
     # ---------------------------------------------------------------- production and test
+    def job_cards(self, job, first_day, last_day, upto=None, running=False):
+        """Machine time on the job cards between first_day and last_day (days ago).
+        upto: number of operations finished (all when empty). running: the next one has started."""
+        factors = [1.04, 0.96, 1.0, 1.09, 0.95, 1.22, 0.98]
+        for mo in job.production_ids:
+            wos = mo.workorder_ids.sorted(lambda w: (w.sequence, w.id))
+            last = len(wos) if upto is None else upto
+            for i, wo in enumerate(wos):
+                wo.mp_operator_id = self.operators.get(wo.workcenter_id.code)
+                if i > last or (i == last and not running):
+                    continue
+                part = 0.45 if i == last else factors[(job.id + i * 2) % len(factors)]
+                minutes = max(round(wo.duration_expected * part), 1)
+                day = first_day - round((first_day - last_day) * i / max(last, 1))
+                begin = datetime.combine(self.d(max(day, 0)), time(3, 30))
+                left, slot = minutes, begin
+                rows = []
+                while left > 0:
+                    take = min(left, 480)
+                    rows.append({'workorder_id': wo.id, 'workcenter_id': wo.workcenter_id.id, 'loss_id': self.loss.id,
+                                 'user_id': self.u['vipul'].id, 'date_start': slot, 'date_end': slot + timedelta(minutes=take)})
+                    left -= take
+                    slot += timedelta(days=1)
+                self.env['mrp.workcenter.productivity'].create(rows)
+                if i < last:
+                    wo.qty_produced = mo.product_qty
+                    wo.with_context(bypass_duration_calculation=True).write({'state': 'done'})
+                else:
+                    wo.with_context(bypass_duration_calculation=True).write({'state': 'progress'})
+                self.sql('UPDATE mrp_workorder SET date_start=%s, date_finished=%s, costs_hour=%s WHERE id=%s',
+                         (begin, rows[-1]['date_end'] if i < last else None, wo.workcenter_id.costs_hour, wo.id))
+
     def produce(self, job, start_days, done_days=None, ticks=None):
         """Move into production start_days ago; finish MOs done_days ago. ticks: how many checks to tick (all if done)."""
         self.move(job, 'dharmesh', start_days)
@@ -357,7 +424,9 @@ class Demo:
             c.with_env(self.as_('vipul')).action_toggle()
             c.sudo().done_date = self.d(done_days if done_days is not None else start_days - 1)
         if done_days is None:
+            self.job_cards(job, start_days, max(start_days - 4, 1), upto=2, running=True)
             return
+        self.job_cards(job, start_days, done_days)
         for mo in job.production_ids:
             mo = mo.with_env(self.as_('vipul'))
             mo.action_assign()
@@ -404,6 +473,9 @@ class Demo:
             job.sudo().write({'tpi_date': self.d(tpi_days), 'tpi_by': 'TAC approved fire consultant'})
         if release_days is not None:
             self.move(job, 'ketan', release_days)
+            for c in job.qc_check_ids:
+                c.with_env(self.as_('hardik')).action_toggle()
+                c.sudo().done_date = self.d(release_days)
 
     def dispatch(self, job, days, delivered=None, lr=None):
         vals = {'lr_number': lr or 'LR/%06d' % (480000 + job.id * 37), 'transporter': 'VRL Logistics' if job.id % 2 else 'Gati Surface',
@@ -500,6 +572,101 @@ class Demo:
             a.sudo().next_visit = self.today + timedelta(days=next_visit_in)
         return a
 
+    # ---------------------------------------------------------------- heats, job work, inspection, maintenance, monitoring
+    def heat(self, name, vendor, code, qty, days, job=None, grade='CF8M'):
+        return self.env['mp.heat'].create({'name': name, 'vendor_id': self.vend[vendor].id, 'product_id': self.prod[code].id, 'qty': qty, 'grade': grade,
+                                           'received_date': self.d(days), 'job_id': job.id if job else False})
+
+    def challan(self, worker, heat, qty, sent_days, due_days, back=(), job=None, operation=None):
+        """back: [(days ago, good, rejected, reason)]"""
+        env = self.as_('dharmesh')
+        w = env['mp.jobwork'].create({'partner_id': self.vend[worker].id, 'product_id': heat.product_id.id, 'heat_id': heat.id, 'job_id': (job or heat.job_id).id,
+                                      'qty_sent': qty, 'date_sent': self.d(sent_days), 'date_due': self.d(due_days),
+                                      **({'operation': operation} if operation else {})})
+        w.action_send()
+        for days, good, bad, reason in back:
+            w.write({'now_ok': good, 'now_rejected': bad, 'now_reason': reason})
+            w.action_receive()
+            w.sudo().inspection_ids.sorted('id')[-1:].date = self.d(days)
+        return w
+
+    def smart(self):
+        J = self.jobs
+        castings = {'tapi': [('RJ-2288', 'rajkot', 'C-SS-CAS25', 6, 1, 'porosity')], 'saurashtra': [('RJ-2417', 'rajkot', 'C-SS-CAS25', 10, 2, 'porosity'), ('RJ-2419', 'rajkot', 'C-SS-IMP25', 10, 2, 'inclusion')],
+                    'ambica': [('VT-0931', 'vatva', 'C-SS-CAS50', 4, 0, False), ('VT-0932', 'vatva', 'C-SS-IMP50', 4, 0, False)],
+                    'vapi': [('VT-0874', 'vatva', 'C-CI-CAS80', 3, 0, False)], 'riverfront': [('VT-0902', 'vatva', 'C-CI-CAS100', 1, 0, False)],
+                    'sabarmati': [('VT-0958', 'vatva', 'C-SS-CAS50', 8, 1, 'dimension'), ('VT-0960', 'vatva', 'C-SS-IMP50', 8, 1, 'dimension')]}
+        heats = {}
+        for key, lots in castings.items():
+            job = J[key]
+            log = job.stage_log_ids.filtered(lambda l: l.stage == 'production')[:1]
+            made = (self.today - log.date_in).days if log else 10
+            for name, vendor, code, qty, bad, reason in lots:
+                h = heats[name] = self.heat(name, vendor, code, qty, made + 6, job, 'CF8M' if '-SS-' in code else 'FG 260')
+                self.challan('jw_odhav' if vendor == 'rajkot' else 'jw_vatva', h, qty, made + 5, made + 1, [(made + 1, qty - bad, bad, reason)])
+        # stock castings lying outside, one lot overdue
+        s1 = self.heat('RJ-2431', 'rajkot', 'C-SS-CAS50', 8, 34)
+        self.challan('jw_odhav', s1, 8, 24, 9, [(11, 3, 2, 'porosity')])
+        s2 = self.heat('VT-0971', 'vatva', 'C-SS-IMP25', 12, 9)
+        self.challan('jw_vatva', s2, 12, 5, -4)
+        self.challan('jw_odhav', heats['RJ-2419'], 1, 3, 1, job=J['saurashtra'], operation='Impeller 07 trim and rebalance before retest')
+        self.heat('NP-0118', 'poly', 'C-PP-CAS40', 4, 10, J['narmada'], 'PP copolymer')
+
+        # own machines: rejection by machine and shift over the last six months
+        Insp = self.env['mp.inspection']
+        wc = {w.code: w for w in self.env['mrp.workcenter'].search([])}
+        bad_of = {('VMC-1', 'day'): [0, 1, 0, 0, 1, 0], ('VMC-1', 'night'): [1, 0, 1, 1, 0, 1], ('CNC-1', 'day'): [0, 1, 0, 1, 0, 0], ('CNC-1', 'night'): [2, 3, 2, 3, 2, 3]}
+        old = [self.heat('VT-0850', 'vatva', 'C-SS-CAS25', 60, 175), self.heat('RJ-2301', 'rajkot', 'C-SS-CAS25', 30, 170), self.heat('NP-0102', 'poly', 'C-PP-CAS40', 24, 150, grade='PP copolymer')]
+        for (code, shift), bads in bad_of.items():
+            for i, bad in enumerate(bads):
+                n = 24 if shift == 'day' else 18
+                Insp.create({'date': self.d(165 - i * 27), 'workcenter_id': wc[code].id, 'shift': shift, 'operator_id': self.operators[code].id, 'checked': n, 'rejected': bad,
+                             'product_id': self.prod['C-SHAFT'].id, 'reason': ('dimension' if i % 2 else 'finish') if bad else False})
+        for h, n, bad, reason in ((old[0], 60, 2, 'porosity'), (old[1], 30, 5, 'porosity'), (old[2], 24, 6, 'crack')):
+            Insp.create({'date': h.received_date + timedelta(days=4), 'workcenter_id': wc['VMC-1'].id, 'shift': 'day', 'checked': n, 'rejected': bad, 'product_id': h.product_id.id, 'heat_id': h.id, 'reason': reason})
+
+        # part quantity ready: 3 of 8 rotors balanced, assembly may start
+        run = J['sabarmati'].production_ids.workorder_ids.filtered(lambda w: w.state == 'progress')
+        run.with_context(bypass_change_producing=True, bypass_duration_calculation=True).qty_produced = 3
+        for w in J['narmada'].production_ids.workorder_ids.filtered(lambda w: w.workcenter_id.code == 'CNC-1'):
+            w.mp_shift = 'night'
+
+        # maintenance
+        Eq = {e.name: e for e in self.env['maintenance.equipment'].search([])}
+        for name, eq, ahead, hours, kind, prio in (
+                ('Quarterly service: slideway oil, belt and turret check', 'CNC lathe', 3, 8, 'preventive', '1'),
+                ('Spindle noise above 3000 rpm', 'VMC machine, 3 axis', 1, 4, 'corrective', '3'),
+                ('Yearly calibration of balancing machine', 'Balancing machine', 7, 6, 'preventive', '2'),
+                ('Flowmeter calibration, test bed', 'Performance test bed', 4, 5, 'preventive', '2'),
+                ('Wire rope inspection', 'EOT crane 3 ton', 6, 2, 'preventive', '2')):
+            day = self.today + timedelta(days=ahead)
+            if day.weekday() == 6:
+                day += timedelta(days=1)
+            begin = datetime.combine(day, time(3, 30))
+            self.env['maintenance.request'].create({'name': name, 'equipment_id': Eq[eq].id, 'schedule_date': begin, 'schedule_end': begin + timedelta(hours=hours),
+                                                    'maintenance_type': kind, 'priority': prio, 'user_ids': [(6, 0, self.u['vipul'].ids)]})
+        for job in J.values():
+            for wo in job.production_ids.workorder_ids.filtered(lambda w: w.state not in ('done', 'cancel') and not w.mp_operator_id):
+                wo.mp_operator_id = self.operators.get(wo.workcenter_id.code)
+        self.as_('ramesh')['mp.planner'].auto_plan()
+
+        # monitoring kits, simulated readings twice a day for 21 days
+        kits = [('KIT-01', J['gandhinagar'].asset_ids[0], 55.0, 98, lambda d: (2.1 + 0.02 * d + (max(d - 12, 0) ** 1.6) * 0.085, 58 + 0.25 * d, 84 + 0.1 * d)),
+                ('KIT-02', J['sanand'].asset_ids[1], 22.0, 42, lambda d: (2.0 + 0.01 * d, 60 + 0.62 * d, 36 + 0.05 * d)),
+                ('KIT-03', J['sanand'].asset_ids[0], 22.0, 42, lambda d: (2.4, 62.0, 35.5))]
+        for name, asset, _kw, amps, curve in kits:
+            m = self.env['mp.monitor'].create({'name': name, 'asset_id': asset.id, 'simulated': True, 'max_current': amps})
+            rows = []
+            for k in range(42):
+                d = k / 2.0
+                vib, temp, amp = curve(d)
+                wob = ((k * 7) % 5 - 2) / 10.0
+                rows.append({'monitor_id': m.id, 'date': fields.Datetime.now() - timedelta(days=20.5 - d), 'vibration': round(vib + wob * 0.4, 1),
+                             'bearing_temp': round(temp + wob * 3, 1), 'current': round(amp + wob * 2, 1)})
+            self.env['mp.reading'].create(rows)
+            m._judge()
+        self.env['mp.job']._cron_margin_alert()
+
     # ---------------------------------------------------------------- the scenario
     def run(self):
         self.setup_partners()
@@ -570,7 +737,7 @@ class Demo:
         self.test(sl, 3, fail={6: {'test_head': round(bad.rated_head * 0.93, 1)}})
 
         # Sabarmati: CF-50 x 8 in production, Vatva castings on time, promised in 5 days
-        sb = self.order('sabarmati', 'sabarmati', 'riya', [('CF-50', 8)], 50, promised=55)
+        sb = self.order('sabarmati', 'sabarmati', 'riya', [('CF-50', 8)], 50, promised=57)
         self.pay(sb, 'advance', 48)
         self.move(sb, 'hitesh', 47)
         self.drawings(sb, 46, 40)
@@ -595,7 +762,7 @@ class Demo:
         self.drawings(pp, 19, 15, keep=['ga_drawing'])
 
         # Unjha: advance in, ready to move to design
-        u = self.order('unjha', 'unjha', 'riya', [('CF-50', 2)], 6, promised=35)
+        u = self.order('unjha', 'unjha', 'riya', [('CF-50', 2)], 6, promised=56)
         self.pay(u, 'advance', 3)
 
         # Kalupur: fire pump set, order 18 days ago, advance not received
@@ -624,6 +791,18 @@ class Demo:
         self.lead('bhuj', 'nirav', 'Bulk water meters and flowmeters for township', 'WM-15', 600, 0, 0, 'metering', 'Water', days=5,
                   revenue=600 * 1150 + 4 * 56000)
 
+        # ---------- trading: ready stock, no works order, straight to delivery
+        valve = self.prod.get('T-BFV80')
+        if valve:
+            Quant = self.env['stock.quant'].with_context(inventory_mode=True)
+            Quant.create({'product_id': valve.id, 'location_id': self.env.ref('stock.stock_location_stock').id,
+                          'inventory_quantity': 40}).action_apply_inventory()
+            so = self.as_('riya')['sale.order'].create({
+                'partner_id': self.cust['jamnagar'].id, 'user_id': self.u['riya'].id,
+                'order_line': [(0, 0, {'product_id': valve.id, 'product_uom_qty': 12})]})
+            so.action_confirm()
+            self.sql('UPDATE sale_order SET date_order=%s WHERE id=%s', (self.dt(1), so.id))
+
         # ---------- service
         # Sanand breakdown: critical, past SLA, assigned to Mitesh
         self.ticket(s.asset_ids[0], 'breakdown', 'critical', 9, 'Pump tripping on overload, discharge pressure dropped from 14 to 9 bar.',
@@ -642,13 +821,14 @@ class Demo:
         self.ticket(v.asset_ids[0], 'commissioning', 'normal', 40, 'Commissioning of 3 mud pumps once foundation is cured.',
                     engineer='sagar', state='assigned')
 
+        self.smart()
         self.env['mp.amc']._cron_service()
 
         # close activities the scenario has already moved past
         for job in self.jobs.values():
             if job.stage != 'order':
                 job.activity_ids.unlink()
-        _logger.info('Pump Works demo: %d works orders, Sanand AMC %s', len(self.jobs), s_amc.name)
+        _logger.info('Malhar Pumps demo: %d works orders, Sanand AMC %s', len(self.jobs), s_amc.name)
 
 
 SUPPLY_DELAY = {'rajkot': 30, 'vatva': 14, 'poly': 12, 'gear': 10, 'steel': 4, 'seal': 18, 'motors': 12, 'engines': 30,
@@ -673,6 +853,13 @@ def unload(env):
     sales = recs('sale.order') | env['sale.order'].search([('partner_id', 'in', commercial.ids)]) | jobs.mapped('sale_id')
     pos = recs('purchase.order') | env['purchase.order'].search([('partner_id', 'in', commercial.ids)]) | jobs.mapped('purchase_ids')
     mos = recs('mrp.production') | jobs.mapped('production_ids')
+
+    # heats, job work, monitoring, maintenance
+    env['mp.inspection'].search(['|', ('id', 'in', tracked.get('mp.inspection', [])), '|', ('heat_id.vendor_id', 'in', commercial.ids), ('jobwork_id.partner_id', 'in', commercial.ids)]).unlink()
+    env['mp.jobwork'].search(['|', ('id', 'in', tracked.get('mp.jobwork', [])), ('partner_id', 'in', commercial.ids)]).unlink()
+    env['mp.heat'].search(['|', ('id', 'in', tracked.get('mp.heat', [])), ('vendor_id', 'in', commercial.ids)]).unlink()
+    env['mp.monitor'].search(['|', ('id', 'in', tracked.get('mp.monitor', [])), ('partner_id', 'in', commercial.ids)]).unlink()
+    recs('maintenance.request').unlink()
 
     # service
     tickets = recs('mp.ticket') | env['mp.ticket'].search([('partner_id', 'in', commercial.ids)])
@@ -703,7 +890,14 @@ def unload(env):
         env.cr.execute('DELETE FROM stock_move_line WHERE move_id IN %s', (tuple(moves.ids),))
         env.cr.execute('UPDATE mp_job_material SET purchase_line_id = NULL WHERE job_id IN %s', (tuple(jobs.ids or [0]),))
         env.cr.execute('DELETE FROM stock_move WHERE id IN %s', (tuple(moves.ids),))
+    projects = (recs('project.project') | jobs.mapped('project_id')).with_context(active_test=False)
     if mos:
+        wos = mos.workorder_ids
+        leaves = wos.leave_id
+        if wos:
+            env.cr.execute('DELETE FROM mrp_workcenter_productivity WHERE workorder_id IN %s', (tuple(wos.ids),))
+            wos.unlink()
+        leaves.unlink()
         env.cr.execute('DELETE FROM mrp_production WHERE id IN %s', (tuple(mos.ids),))
     if pickings:
         env.cr.execute('DELETE FROM stock_move_line WHERE picking_id IN %s', (tuple(pickings.ids),))
@@ -734,6 +928,9 @@ def unload(env):
     pos.unlink()
 
     # activities and works orders
+    sales.write({'project_id': False})
+    projects.tasks.unlink()
+    projects.unlink()
     env['mail.activity'].search([('res_model', '=', 'mp.job'), ('res_id', 'in', jobs.ids)]).unlink()
     jobs.unlink()
 
@@ -753,5 +950,5 @@ def unload(env):
         except Exception:  # noqa: BLE001
             p.active = False
     rows.unlink()
-    _logger.info('Pump Works demo removed')
+    _logger.info('Malhar Pumps demo removed')
     return True

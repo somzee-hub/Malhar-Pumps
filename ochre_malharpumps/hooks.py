@@ -90,7 +90,22 @@ COMPONENTS = [
     ('C-EMF-TX', 'Flowmeter transmitter with display', 14500, True, False),
     ('C-WM-BODY', 'Brass water meter body 15 mm with register', 620, False, True),
     ('C-FAST', 'Fasteners and gasket kit', 300, False, True),
+    # parts of discontinued models, still in the stores
+    ('C-CI-IMP65', 'CI impeller 65 mm, discontinued pattern', 3100, False, True),
+    ('C-MOT-9.3', 'Motor 9.3 kW 4 pole, foot mounted', 38500, False, True),
+    ('C-SEAL-45', 'Mechanical seal 45 mm, imported', 7200, False, True),
+    ('C-BRG-6312', 'Bearing 6312 C3', 2350, False, True),
 ]
+
+# rough machining outside, rupees per piece
+JOBWORK = {'C-SS-CAS25': 420, 'C-SS-IMP25': 260, 'C-SS-CAS50': 650, 'C-SS-IMP50': 380, 'C-CI-CAS100': 1900, 'C-BR-IMP100': 1100,
+           'C-CI-CAS80': 900, 'C-CI-IMP80': 450}
+# usual life in service, months
+LIFE = {'C-SEAL-SIC': 18, 'C-SEAL-CAR': 12, 'C-BRG': 24, 'C-SS-IMP25': 48, 'C-SS-IMP50': 48, 'C-CI-IMP80': 30, 'C-BR-IMP100': 60,
+        'C-MOT-2.2': 96, 'C-MOT-15': 96, 'C-MOT-22': 96, 'C-FAST': 12}
+# batch pumps: the next operation starts once part of the quantity is ready
+BATCH = ('CF-25', 'CF-50', 'PP-40', 'GP-25', 'BDP-1', 'WM-15')
+EQUIPMENT = [('VMC machine, 3 axis', 'VMC-1'), ('CNC lathe', 'CNC-1'), ('Balancing machine', 'BAL-1'), ('Welding set', 'WLD-1'), ('Performance test bed', False), ('EOT crane 3 ton', False)]
 
 _STD = ['C-SHAFT', 'C-BRG', 'C-BASE', 'C-FAST']
 # code, name, category, price, flow min/max, head min/max, eff, motor kW, moc, seal, drive, lead days, bom
@@ -132,6 +147,10 @@ CHECKS = [
     ('production', 'Direction of rotation checked', False),
     ('production', 'Painted, nameplate fixed with serial number', False),
     ('production', 'Fire pump nameplate shows rated flow, head and listing', True),
+    ('qc', 'Final inspection against approved GA drawing', False),
+    ('qc', 'Nameplate, serial number and direction arrow verified', False),
+    ('qc', 'Test certificate and manual kept in the packet', False),
+    ('qc', 'Openings blanked, pump packed for transport', False),
     ('commissioning', 'Foundation and grouting checked', False),
     ('commissioning', 'Suction and delivery piping supported, no strain on pump', False),
     ('commissioning', 'Alignment checked at site', False),
@@ -267,6 +286,9 @@ def _setup_masters(env):
             Model.create({'code': code, 'name': name, 'category': categ, 'product_id': p.id, 'flow_min': fmin, 'flow_max': fmax,
                           'head_min': hmin, 'head_max': hmax, 'efficiency': eff, 'motor_kw': kw, 'moc': moc, 'seal': seal,
                           'drive': drive, 'lead_days': lead})
+    if not Product.with_context(active_test=False).search_count([('default_code', '=', 'T-BFV80')]):
+        Product.create({'name': 'Butterfly valve 80 mm (trading item, ready stock)', 'default_code': 'T-BFV80', 'type': 'consu', 'is_storable': True,
+                        'list_price': 3400, 'standard_price': 2350, 'sale_ok': True, 'purchase_ok': True, 'invoice_policy': 'order'})
     for code, name, price in (('S-SPARES', 'Spares kit (seal, bearings, gaskets)', 8500), ('S-AMC', 'Annual maintenance contract, per pump', 9500),
                               ('S-COMM', 'Installation and commissioning visit', 18000)):
         p = Product.with_context(active_test=False).search([('default_code', '=', code)], limit=1)
@@ -275,10 +297,83 @@ def _setup_masters(env):
                                 'list_price': price, 'standard_price': round(price * 0.55), 'sale_ok': True, 'purchase_ok': False,
                                 'invoice_policy': 'order'})
         _xmlid(env, p, {'S-SPARES': 'product_spares_kit', 'S-AMC': 'product_amc', 'S-COMM': 'product_commissioning'}[code])
-    Tmpl = env['mp.checklist.template'].sudo()
-    if not Tmpl.search_count([]):
-        Tmpl.create([{'kind': k, 'name': n, 'fire_only': f, 'sequence': (i + 1) * 10} for i, (k, n, f) in enumerate(CHECKS)])
+    Tmpl = env['mp.checklist.template'].sudo().with_context(active_test=False)
+    have = set(Tmpl.search([]).mapped('kind'))
+    Tmpl.create([{'kind': k, 'name': n, 'fire_only': f, 'sequence': (i + 1) * 10} for i, (k, n, f) in enumerate(CHECKS) if k not in have])
+    _setup_shop(env)
+    _setup_smart(env)
     _set_taxes(env)
+
+
+# code, name, cost per hour, OEE target
+WORKCENTERS = [
+    ('VMC-1', 'VMC Machining Centre', 1100, 85),
+    ('CNC-1', 'CNC Turning Centre', 900, 85),
+    ('BAL-1', 'Dynamic Balancing Machine', 500, 90),
+    ('WLD-1', 'Welding and Fabrication Bay', 450, 80),
+    ('ASM-1', 'Assembly Bench', 350, 90),
+    ('PNT-1', 'Painting Booth', 300, 85),
+]
+_PUMP_OPS = [('VMC-1', 'Casing machining', 45), ('CNC-1', 'Shaft and impeller turning', 35),
+             ('BAL-1', 'Impeller dynamic balancing', 15), ('ASM-1', 'Assembly, seal fitting and alignment', 50),
+             ('PNT-1', 'Painting and nameplate', 20)]
+_BIG_OPS = [('VMC-1', 'Casing machining', 150), ('CNC-1', 'Shaft and impeller turning', 110),
+            ('BAL-1', 'Impeller dynamic balancing', 40), ('ASM-1', 'Assembly, seal fitting and alignment', 180),
+            ('PNT-1', 'Painting and nameplate', 60)]
+# model code: job cards per unit, minutes
+ROUTES = {
+    'FFE-100': _BIG_OPS,
+    'FFD-100': [('WLD-1', 'Skid fabrication and welding', 240)] + _BIG_OPS,
+    'MC-4': _BIG_OPS,
+    'BDP-1': [('CNC-1', 'Tube and shaft turning', 15), ('ASM-1', 'Air motor fitting and assembly', 20)],
+    'EMF-80': [('ASM-1', 'Sensor tube and transmitter assembly', 40), ('PNT-1', 'Painting and nameplate', 15)],
+    'WM-15': [('ASM-1', 'Register fitting and sealing', 4)],
+}
+
+
+def _setup_features(env):
+    """Project stages and work orders (job cards) are switched on for everyone, as the Settings screens do."""
+    user = env.ref('base.group_user').sudo()
+    for xid in ('project.group_project_stages', 'mrp.group_mrp_routings'):
+        group = env.ref(xid)
+        if group not in user.implied_ids:
+            user.write({'implied_ids': [(4, group.id)]})
+
+
+def _setup_shop(env):
+    """Machines with hourly cost and a job card routing on every pump bill of materials."""
+    Wc = env['mrp.workcenter'].sudo()
+    wcs = {}
+    for code, name, cost, oee in WORKCENTERS:
+        wc = Wc.with_context(active_test=False).search([('code', '=', code)], limit=1)
+        wcs[code] = wc or Wc.create({'code': code, 'name': name, 'costs_hour': cost, 'oee_target': oee})
+    for model in env['mp.pump.model'].sudo().with_context(active_test=False).search([]):
+        bom = env['mrp.bom'].sudo()._bom_find(model.product_id)[model.product_id]
+        if bom and not bom.operation_ids:
+            env['mrp.routing.workcenter'].sudo().create([{
+                'bom_id': bom.id, 'name': name, 'workcenter_id': wcs[code].id, 'time_mode': 'manual',
+                'time_cycle_manual': minutes, 'sequence': (i + 1) * 10,
+            } for i, (code, name, minutes) in enumerate(ROUTES.get(model.code, _PUMP_OPS))])
+
+
+def _setup_smart(env):
+    """Job work rates, part life, part-quantity flow and machine equipment. Values already entered are kept."""
+    Product = env['product.product'].sudo().with_context(active_test=False)
+    for field, table in (('mp_jobwork_rate', JOBWORK), ('mp_life_months', LIFE)):
+        for code, val in table.items():
+            p = Product.search([('default_code', '=', code)], limit=1)
+            if p and not p.product_tmpl_id[field]:
+                p.product_tmpl_id[field] = val
+    for code in BATCH:
+        p = Product.search([('default_code', '=', code)], limit=1)
+        bom = env['mrp.bom'].sudo()._bom_find(p)[p] if p else False
+        if bom and not bom.continuous:
+            bom.continuous = True
+    Eq = env['maintenance.equipment'].sudo()
+    for name, code in EQUIPMENT:
+        if not Eq.search_count([('name', '=', name)]):
+            wc = env['mrp.workcenter'].sudo().search([('code', '=', code)], limit=1) if code else env['mrp.workcenter']
+            Eq.create({'name': name, 'mp_workcenter_id': wc.id})
 
 
 def _gst18(env):
@@ -300,11 +395,11 @@ def _gst18(env):
 def _set_taxes(env):
     sale, purchase = _gst18(env)
     if not sale:
-        _logger.warning('Pump Works: Indian 18%% GST not found, product taxes left as they are')
+        _logger.warning('Malhar Pumps: Indian 18%% GST not found, product taxes left as they are')
         return
     prods = env['product.template'].sudo().with_context(active_test=False).search([('default_code', '=like', 'C-%')]) \
         | env['mp.pump.model'].sudo().with_context(active_test=False).search([]).product_id.product_tmpl_id \
-        | env['product.template'].sudo().search([('default_code', 'in', ('S-SPARES', 'S-AMC', 'S-COMM'))])
+        | env['product.template'].sudo().search([('default_code', 'in', ('S-SPARES', 'S-AMC', 'S-COMM', 'T-BFV80'))])
     prods.write({'taxes_id': [(6, 0, sale.ids)], 'supplier_taxes_id': [(6, 0, purchase.ids)] if purchase else []})
 
 
@@ -313,12 +408,13 @@ def _clear_mail(env):
 
 
 def post_init_hook(env):
+    _setup_features(env)
     _setup_masters(env)
     if is_test_run():
-        _logger.info('Pump Works: test run detected, company, admin and demo left standard')
+        _logger.info('Malhar Pumps: test run detected, company, admin and demo left standard')
         return
     if env.company.country_id.code != 'IN':
-        _logger.warning('Pump Works: company country is not India, GST taxes may be missing')
+        _logger.warning('Malhar Pumps: company country is not India, GST taxes may be missing')
     _setup_company(env)
     _setup_admin(env)
     users = _setup_users(env)
@@ -328,5 +424,7 @@ def post_init_hook(env):
         with env.cr.savepoint():
             demo_loader.load(env)
     except Exception:  # noqa: BLE001
-        _logger.exception('Pump Works: demo data not loaded, use Configuration, Demo Data, Load')
+        _logger.exception('Malhar Pumps: demo data not loaded, use Configuration, Demo Data, Load')
+        env.cr.postcommit.clear()                    # hooks of the rolled back records
+        env.invalidate_all()
     _clear_mail(env)
