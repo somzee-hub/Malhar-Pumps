@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="module_category_pumpworks" model="ir.module.category">
-        <field name="name">Pump Works</field>
+        <field name="name">Malhar Pumps</field>
         <field name="sequence">5</field>
     </record>
     <record id="group_user" model="res.groups">
-        <field name="name">Pump Works: User</field>
+        <field name="name">Malhar Pumps: User</field>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
     <record id="privilege_sales" model="res.groups.privilege">
-        <field name="name">Pump Works: Sales</field>
+        <field name="name">Malhar Pumps: Sales</field>
         <field name="sequence">10</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -17,7 +17,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_sales"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('sales_team.group_sale_salesman')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_sales_head" model="res.groups">
         <field name="name">Head</field>
@@ -26,7 +26,7 @@
         <field name="implied_ids" eval="[(4, ref('group_sales_exec')),(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
     </record>
     <record id="privilege_eng" model="res.groups.privilege">
-        <field name="name">Pump Works: Engineering</field>
+        <field name="name">Malhar Pumps: Engineering</field>
         <field name="sequence">20</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -34,7 +34,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_eng"/>
-        <field name="implied_ids" eval="[(4, ref('group_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('mrp.group_mrp_user')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_eng_head" model="res.groups">
         <field name="name">Head</field>
@@ -43,7 +43,7 @@
         <field name="implied_ids" eval="[(4, ref('group_eng_exec'))]"/>
     </record>
     <record id="privilege_purchase" model="res.groups.privilege">
-        <field name="name">Pump Works: Purchase and Stores</field>
+        <field name="name">Malhar Pumps: Purchase and Stores</field>
         <field name="sequence">30</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -51,7 +51,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_purchase"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('purchase.group_purchase_user')),(4, ref('stock.group_stock_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('purchase.group_purchase_user')),(4, ref('stock.group_stock_user')),(4, ref('mrp.group_mrp_user')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_purchase_head" model="res.groups">
         <field name="name">Head</field>
@@ -60,7 +60,7 @@
         <field name="implied_ids" eval="[(4, ref('group_purchase_exec')),(4, ref('purchase.group_purchase_manager')),(4, ref('stock.group_stock_manager'))]"/>
     </record>
     <record id="privilege_prod" model="res.groups.privilege">
-        <field name="name">Pump Works: Production</field>
+        <field name="name">Malhar Pumps: Production</field>
         <field name="sequence">40</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -68,7 +68,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_prod"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('mrp.group_mrp_user')),(4, ref('stock.group_stock_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('mrp.group_mrp_user')),(4, ref('stock.group_stock_user')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_prod_head" model="res.groups">
         <field name="name">Head</field>
@@ -77,7 +77,7 @@
         <field name="implied_ids" eval="[(4, ref('group_prod_exec')),(4, ref('mrp.group_mrp_manager'))]"/>
     </record>
     <record id="privilege_qc" model="res.groups.privilege">
-        <field name="name">Pump Works: Quality</field>
+        <field name="name">Malhar Pumps: Quality</field>
         <field name="sequence">50</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -85,7 +85,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_qc"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('stock.group_stock_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('stock.group_stock_user')),(4, ref('mrp.group_mrp_user')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_qc_head" model="res.groups">
         <field name="name">Head</field>
@@ -94,7 +94,7 @@
         <field name="implied_ids" eval="[(4, ref('group_qc_exec'))]"/>
     </record>
     <record id="privilege_acc" model="res.groups.privilege">
-        <field name="name">Pump Works: Accounts</field>
+        <field name="name">Malhar Pumps: Accounts</field>
         <field name="sequence">60</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -102,7 +102,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_acc"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('account.group_account_invoice'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('account.group_account_invoice')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_acc_head" model="res.groups">
         <field name="name">Head</field>
@@ -111,7 +111,7 @@
         <field name="implied_ids" eval="[(4, ref('group_acc_exec')),(4, ref('account.group_account_manager'))]"/>
     </record>
     <record id="privilege_service" model="res.groups.privilege">
-        <field name="name">Pump Works: Service</field>
+        <field name="name">Malhar Pumps: Service</field>
         <field name="sequence">70</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -119,7 +119,7 @@
         <field name="name">Executive</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_service"/>
-        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_user')),(4, ref('sales_team.group_sale_salesman')),(4, ref('project.group_project_user'))]"/>
     </record>
     <record id="group_service_head" model="res.groups">
         <field name="name">Head</field>
@@ -128,7 +128,7 @@
         <field name="implied_ids" eval="[(4, ref('group_service_exec'))]"/>
     </record>
     <record id="privilege_mgmt" model="res.groups.privilege">
-        <field name="name">Pump Works: Management</field>
+        <field name="name">Malhar Pumps: Management</field>
         <field name="sequence">90</field>
         <field name="category_id" ref="module_category_pumpworks"/>
     </record>
@@ -142,7 +142,7 @@
         <field name="name">Director</field>
         <field name="sequence">30</field>
         <field name="privilege_id" ref="privilege_mgmt"/>
-        <field name="implied_ids" eval="[(4, ref('group_sales_head')),(4, ref('group_eng_head')),(4, ref('group_purchase_head')),(4, ref('group_prod_head')),(4, ref('group_qc_head')),(4, ref('group_acc_head')),(4, ref('group_service_head')),(4, ref('sales_team.group_sale_manager')),(4, ref('purchase.group_purchase_manager')),(4, ref('stock.group_stock_manager')),(4, ref('mrp.group_mrp_manager')),(4, ref('account.group_account_manager')),(4, ref('hr.group_hr_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_sales_head')),(4, ref('group_eng_head')),(4, ref('group_purchase_head')),(4, ref('group_prod_head')),(4, ref('group_qc_head')),(4, ref('group_acc_head')),(4, ref('group_service_head')),(4, ref('sales_team.group_sale_manager')),(4, ref('purchase.group_purchase_manager')),(4, ref('stock.group_stock_manager')),(4, ref('mrp.group_mrp_manager')),(4, ref('project.group_project_manager')),(4, ref('account.group_account_manager')),(4, ref('hr.group_hr_user'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
 </odoo>
