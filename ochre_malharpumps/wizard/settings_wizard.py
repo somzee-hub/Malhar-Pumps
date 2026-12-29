@@ -26,6 +26,11 @@ LABELS = {
     'sla_normal': 'SLA normal (hours)',
     'preventive_days': 'Open preventive ticket before due (days)',
     'amc_renewal_days': 'Open AMC renewal before end (days)',
+    'erosion_points': 'Warn when margin falls below quoted by (points)',
+    'test_cost': 'Test bed cost per attempt (at most 3% of the price)',
+    'late_vendor_days': 'Extra vendor delay in forecasts (days)',
+    'dead_days': 'Dead stock after no issue for (days)',
+    'mcp_write': 'AI assistants may create and update records (1 yes, 0 no)',
     'po_head_limit': 'PO needs Purchase Head above',
     'po_director_limit': 'PO needs a Director above',
 }
@@ -33,7 +38,7 @@ LABELS = {
 
 class SettingsWizard(models.TransientModel):
     _name = 'mp.settings.wizard'
-    _description = 'Pump Works settings'
+    _description = 'Malhar Pumps settings'
 
     for _k in DEFAULTS:
         locals()[_k] = fields.Float(LABELS.get(_k, _k), digits=(12, 2))

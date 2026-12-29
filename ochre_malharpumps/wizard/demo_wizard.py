@@ -3,11 +3,11 @@ from odoo.exceptions import UserError
 
 from ..models.common import is_director
 
-WAITING = """1. gaurang: Dahej Tank Terminals quotation at 16.2% margin, below the 18% floor. kunal cannot confirm it. Approve the margin, then kunal confirms: a works order opens with units, materials, drawings, checklists and the payment plan.
+WAITING = """1. gaurang: Dahej Tank Terminals quotation at 16.2% margin, below the 18% floor. kunal cannot confirm it. Approve the margin, then kunal confirms: the works order, project, manufacturing orders and job cards open together.
 2. hetal: Kalupur Logistics Park, record the advance. kunal then moves it to Datasheet and Drawings. Unjha Spice is already paid: riya moves it.
-3. bhavin: Pune Paints GA drawing, with the customer 19 days. jigar sent it, so he cannot record the approval. bhavin records it and moves the order to Material Planning.
+3. bhavin: Pune Paints GA drawing, with the customer 19 days. jigar sent it, so he cannot record the approval. bhavin records it, releases the production drawing and moves the order to Material Planning.
 4. dharmesh: Narmada Agro, SiC mechanical seals not ordered. Create RFQs raises the Seal Tech request in one click. Rajkot castings are late.
-5. hardik: Saurashtra Life Sciences unit 07 failed on head. Open retest, enter a head of 23.4 m, Record test; ketan moves the order to QC Released.
+5. hardik: Saurashtra Life Sciences unit 07 failed on head. Open retest, enter a head of 23.4 m, Record test; ketan moves the order to QC and hardik ticks the four final QC checks.
 6. gaurang: Riverfront Heights, try the Director override. Refused: third-party inspection has no override. hardik records the inspection, ketan releases.
 7. hetal: Shree Ambica, record the balance before dispatch. dharmesh enters LR and e-way bill and dispatches: the tax invoice is raised. Cash blocked moves on the cockpit.
 8. mitesh: Sanand Auto breakdown, critical and past SLA. Start, write the resolution, Resolve, print the service report. chirag: AMC renewal opportunity is already in the pipeline.

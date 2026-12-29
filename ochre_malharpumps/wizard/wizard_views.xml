@@ -80,7 +80,7 @@
         <field name="name">mp.settings.wizard.form</field>
         <field name="model">mp.settings.wizard</field>
         <field name="arch" type="xml">
-            <form string="Pump Works settings">
+            <form string="Malhar Pumps settings">
                 <group>
                     <group string="Sales and payment">
                         <field name="margin_floor"/>
@@ -109,6 +109,13 @@
                         <field name="sla_normal"/>
                         <field name="preventive_days"/>
                         <field name="amc_renewal_days"/>
+                    </group>
+                    <group string="Forecasts and AI">
+                        <field name="erosion_points"/>
+                        <field name="test_cost"/>
+                        <field name="late_vendor_days"/>
+                        <field name="dead_days"/>
+                        <field name="mcp_write"/>
                     </group>
                     <group string="Purchase approval">
                         <field name="po_head_limit"/>

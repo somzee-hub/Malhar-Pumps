@@ -19,7 +19,7 @@ ROLES = [
     ('service_exec', 'Service Engineer (own tickets)'),
     ('service_head', 'Service Head'),
     ('support', 'Support, view only'),
-    ('none', 'No Pump Works access'),
+    ('none', 'No Malhar Pumps access'),
 ]
 
 PREVIEW = {
@@ -31,14 +31,14 @@ PREVIEW = {
     'purchase_head': 'As Purchase Executive, plus approves purchase orders up to the Director limit.',
     'prod_exec': 'Manufacturing orders and the production checklist. Moves works orders to Performance Testing.',
     'prod_head': 'As Production Supervisor, plus manufacturing settings.',
-    'qc_exec': 'Test readings, retests and inspection witness. Moves works orders to QC Released only when every unit passes.',
+    'qc_exec': 'Test readings, retests and inspection witness. Moves works orders to QC only when every unit passes.',
     'qc_head': 'As QC Inspector, for every works order.',
     'acc_exec': 'Payment milestones, customer receipts and invoices. Sees the money tiles on the cockpit.',
     'acc_head': 'As Accounts Executive, plus Odoo accounting as adviser.',
     'service_exec': 'Installed pumps and own service tickets. Commissioning checklist and site visits.',
     'service_head': 'Every ticket and AMC. Assigns engineers, closes tickets, starts AMCs.',
-    'support': 'Reads every Pump Works record. Cannot create, change or delete anything. For IT, auditors or Ochre support.',
-    'none': 'Removes every Pump Works role. Other Odoo apps the user has are kept.',
+    'support': 'Reads every Malhar Pumps record. Cannot create, change or delete anything. For IT, auditors or Ochre support.',
+    'none': 'Removes every Malhar Pumps role. Other Odoo apps the user has are kept.',
 }
 
 
@@ -107,7 +107,7 @@ class AccessWizard(models.TransientModel):
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
-    mp_role = fields.Char('Pump Works role', compute='_compute_mp_role')
+    mp_role = fields.Char('Malhar Pumps role', compute='_compute_mp_role')
 
     def _mp_role_label(self):
         self.ensure_one()
