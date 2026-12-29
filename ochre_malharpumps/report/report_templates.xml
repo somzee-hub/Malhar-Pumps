@@ -216,4 +216,53 @@
             </t>
         </t>
     </template>
+
+    <template id="report_job_card">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="job" t-value="o.sudo().mp_job_id"/>
+                <t t-set="drawing" t-value="job.document_ids.filtered(lambda d: d.doc_type == 'production')[:1]"/>
+                <t t-call="web.internal_layout">
+                    <t t-call="ochre_malharpumps.mp_style"/>
+                    <div class="page mp">
+                        <table style="width:100%"><tr>
+                            <td><h2>Job card <t t-out="o.name"/></h2>
+                                <div class="muted"><t t-out="o.product_id.display_name"/></div></td>
+                            <td class="r"><span t-field="o.name" t-options="{'widget': 'barcode', 'width': 600, 'height': 100, 'img_style': 'width:230px;height:42px'}"/></td>
+                        </tr></table>
+                        <table class="mpt"><tbody>
+                            <tr><td><strong>Quantity</strong></td><td><t t-out="'%g' % o.product_qty"/></td><td><strong>Project</strong></td><td><t t-out="o.sudo().project_id.name or ''"/></td></tr>
+                            <tr><td><strong>Works order</strong></td><td><t t-out="job.name or ''"/></td><td><strong>Sales order</strong></td><td><t t-out="job.sale_id.name or ''"/></td></tr>
+                            <tr><td><strong>Drawing</strong></td><td><t t-if="drawing"><t t-out="drawing.name"/>, <t t-out="drawing.rev_label"/><t t-if="drawing.state != 'approved'"> <span class="bad">not released</span></t></t></td>
+                                <td><strong>Promised dispatch</strong></td><td><t t-if="job.promised_date"><span t-field="job.promised_date"/></t></td></tr>
+                            <tr t-if="o.sudo().mp_unit_ids"><td><strong>Serial numbers</strong></td><td colspan="3"><t t-out="', '.join(o.sudo().mp_unit_ids.mapped('serial'))"/></td></tr>
+                        </tbody></table>
+                        <table class="mpt">
+                            <thead><tr><th>No.</th><th>Operation</th><th>Machine</th><th>Operator</th><th class="r">Planned (min)</th><th class="r">Actual (min)</th><th>Status</th><th>Sign</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.sudo().workorder_ids" t-as="w">
+                                    <td><t t-out="(w_index + 1) * 10"/></td>
+                                    <td><t t-out="w.name"/></td>
+                                    <td><t t-out="w.workcenter_id.name"/></td>
+                                    <td><t t-out="w.mp_operator_id.name or ''"/></td>
+                                    <td class="r"><t t-out="'%.0f' % w.duration_expected"/></td>
+                                    <td class="r"><span t-att-class="'bad' if w.mp_variance &gt; 0 else ''"><t t-if="w.duration"><t t-out="'%.0f' % w.duration"/></t></span></td>
+                                    <td><span t-field="w.state"/></td>
+                                    <td style="width:12%"></td>
+                                </tr>
+                                <tr><td></td><td><strong>Total</strong></td><td></td><td></td>
+                                    <td class="r"><strong><t t-out="'%.0f' % sum(o.sudo().workorder_ids.mapped('duration_expected'))"/></strong></td>
+                                    <td class="r"><strong><t t-out="'%.0f' % sum(o.sudo().workorder_ids.mapped('duration'))"/></strong></td><td></td><td></td></tr>
+                            </tbody>
+                        </table>
+                        <table class="mpt">
+                            <thead><tr><th>Component</th><th class="r">Quantity</th></tr></thead>
+                            <tbody><tr t-foreach="o.move_raw_ids" t-as="m"><td><t t-out="m.product_id.display_name"/></td><td class="r"><t t-out="'%g' % m.product_uom_qty"/></td></tr></tbody>
+                        </table>
+                        <t t-call="ochre_malharpumps.mp_foot"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
 </odoo>

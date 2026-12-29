@@ -40,4 +40,12 @@
         <field name="print_report_name">'Service report %s' % object.name</field>
         <field name="binding_model_id" ref="model_mp_ticket"/>
     </record>
+    <record id="action_report_job_card" model="ir.actions.report">
+        <field name="name">Job card with drawing revision</field>
+        <field name="model">mrp.production</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ochre_malharpumps.report_job_card</field>
+        <field name="print_report_name">'Job card %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+    </record>
 </odoo>
