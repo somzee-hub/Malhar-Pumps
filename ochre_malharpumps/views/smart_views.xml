@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="client_action_mp_predict" model="ir.actions.client"><field name="name">Predictions</field><field name="tag">ochre_malharpumps.predictions</field></record>
+    <record id="client_action_mp_ask" model="ir.actions.client"><field name="name">Ask the Factory</field><field name="tag">ochre_malharpumps.ask</field></record>
+    <record id="client_action_mp_planner" model="ir.actions.client"><field name="name">Shop Planner</field><field name="tag">ochre_malharpumps.planner</field></record>
+
+    <!-- job work -->
+    <record id="view_mp_jobwork_list" model="ir.ui.view">
+        <field name="name">mp.jobwork.list</field>
+        <field name="model">mp.jobwork</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="overdue_days &gt; 0" decoration-muted="state == 'done'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="heat_id"/>
+                <field name="job_id"/>
+                <field name="qty_sent" sum="Sent"/>
+                <field name="qty_back" sum="Back"/>
+                <field name="qty_rejected" sum="Rejected"/>
+                <field name="qty_out" sum="Outside"/>
+                <field name="date_sent"/>
+                <field name="date_due"/>
+                <field name="overdue_days"/>
+                <field name="return_limit" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="cost" sum="Cost"/>
+                <field name="scrap_loss" sum="Loss" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'out'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_jobwork_form" model="ir.ui.view">
+        <field name="name">mp.jobwork.form</field>
+        <field name="model">mp.jobwork</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object" string="Send out" class="btn-primary" invisible="state != 'draft'" groups="ochre_malharpumps.group_purchase_exec"/>
+                    <button name="action_receive" type="object" string="Receive" class="btn-primary" invisible="state != 'out'" groups="ochre_malharpumps.group_purchase_exec"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="overdue_days == 0"><field name="overdue_days" class="d-inline"/> days overdue.</div>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="operation"/>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <field name="heat_id"/>
+                            <field name="foundry_id"/>
+                            <field name="job_id"/>
+                        </group>
+                        <group>
+                            <field name="qty_sent" readonly="state != 'draft'"/>
+                            <field name="date_sent" readonly="state != 'draft'"/>
+                            <field name="date_due"/>
+                            <field name="return_limit"/>
+                            <field name="rate"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="cost"/>
+                            <field name="scrap_loss"/>
+                        </group>
+                        <group string="What came back now" invisible="state != 'out'">
+                            <field name="qty_out"/>
+                            <field name="now_ok"/>
+                            <field name="now_rejected"/>
+                            <field name="now_reason" required="now_rejected &gt; 0" invisible="now_rejected == 0"/>
+                        </group>
+                    </group>
+                    <field name="inspection_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="checked"/>
+                            <field name="rejected"/>
+                            <field name="reason"/>
+                            <field name="fault"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_mp_jobwork_search" model="ir.ui.view">
+        <field name="name">mp.jobwork.search</field>
+        <field name="model">mp.jobwork</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="heat_id"/>
+                <field name="job_id"/>
+                <filter name="out" string="With job worker" domain="[('state', '=', 'out')]"/>
+                <filter name="overdue" string="Overdue" domain="[('overdue_days', '&gt;', 0)]"/>
+                <filter name="g_partner" string="Job worker" context="{'group_by': 'partner_id'}"/>
+                <filter name="g_foundry" string="Foundry" context="{'group_by': 'foundry_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_jobwork" model="ir.actions.act_window">
+        <field name="name">Castings at Job Work</field>
+        <field name="res_model">mp.jobwork</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_out': 1}</field>
+    </record>
+
+    <!-- heats and inspection -->
+    <record id="view_mp_heat_list" model="ir.ui.view">
+        <field name="name">mp.heat.list</field>
+        <field name="model">mp.heat</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="reject_pct &gt;= 15" decoration-warning="reject_pct &gt;= 8 and reject_pct &lt; 15">
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="product_id"/>
+                <field name="grade"/>
+                <field name="received_date"/>
+                <field name="qty"/>
+                <field name="checked" sum="Checked"/>
+                <field name="rejected" sum="Rejected"/>
+                <field name="reject_pct"/>
+                <field name="job_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_heat_form" model="ir.ui.view">
+        <field name="name">mp.heat.form</field>
+        <field name="model">mp.heat</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Heat number"/></h1></div>
+                    <group>
+                        <group><field name="vendor_id"/><field name="product_id"/><field name="grade"/><field name="qty"/></group>
+                        <group><field name="received_date"/><field name="job_id"/><field name="checked"/><field name="rejected"/><field name="reject_pct"/></group>
+                    </group>
+                    <field name="inspection_ids">
+                        <list>
+                            <field name="date"/><field name="source"/><field name="workcenter_id"/><field name="shift"/><field name="checked"/><field name="rejected"/><field name="reason"/><field name="fault"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_heat" model="ir.actions.act_window">
+        <field name="name">Casting Heats</field>
+        <field name="res_model">mp.heat</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_mp_inspection_list" model="ir.ui.view">
+        <field name="name">mp.inspection.list</field>
+        <field name="model">mp.inspection</field>
+        <field name="arch" type="xml">
+            <list editable="top" decoration-danger="reject_pct &gt;= 15">
+                <field name="date"/>
+                <field name="source" readonly="1"/>
+                <field name="product_id"/>
+                <field name="heat_id"/>
+                <field name="vendor_id" optional="show"/>
+                <field name="workcenter_id"/>
+                <field name="shift"/>
+                <field name="operator_id" optional="show"/>
+                <field name="job_id" optional="hide"/>
+                <field name="checked" sum="Checked"/>
+                <field name="rejected" sum="Rejected"/>
+                <field name="reject_pct"/>
+                <field name="reason"/>
+                <field name="fault"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_inspection_pivot" model="ir.ui.view">
+        <field name="name">mp.inspection.pivot</field>
+        <field name="model">mp.inspection</field>
+        <field name="arch" type="xml">
+            <pivot><field name="vendor_id" type="row"/><field name="heat_id" type="row"/><field name="checked" type="measure"/><field name="rejected" type="measure"/></pivot>
+        </field>
+    </record>
+    <record id="view_mp_inspection_search" model="ir.ui.view">
+        <field name="name">mp.inspection.search</field>
+        <field name="model">mp.inspection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="heat_id"/><field name="vendor_id"/><field name="workcenter_id"/><field name="product_id"/>
+                <filter name="rej" string="With rejection" domain="[('rejected', '&gt;', 0)]"/>
+                <filter name="g_vendor" string="Foundry" context="{'group_by': 'vendor_id'}"/>
+                <filter name="g_heat" string="Heat number" context="{'group_by': 'heat_id'}"/>
+                <filter name="g_wc" string="Machine" context="{'group_by': 'workcenter_id'}"/>
+                <filter name="g_shift" string="Shift" context="{'group_by': 'shift'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_mp_inspection" model="ir.actions.act_window">
+        <field name="name">Machining Inspection</field>
+        <field name="res_model">mp.inspection</field>
+        <field name="view_mode">list,pivot</field>
+    </record>
+
+    <!-- monitoring -->
+    <record id="view_mp_monitor_list" model="ir.ui.view">
+        <field name="name">mp.monitor.list</field>
+        <field name="model">mp.monitor</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'zalarm'" decoration-warning="state == 'warn'">
+                <field name="name"/><field name="asset_id"/><field name="partner_id"/><field name="vibration"/><field name="bearing_temp"/><field name="current"/>
+                <field name="state" widget="badge" decoration-danger="state == 'zalarm'" decoration-warning="state == 'warn'" decoration-success="state == 'ok'"/>
+                <field name="note"/><field name="ticket_id"/><field name="last_seen"/><field name="simulated" optional="show"/>
+                <button name="action_readings" type="object" string="Readings" icon="show_chart"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mp_monitor_form" model="ir.ui.view">
+        <field name="name">mp.monitor.form</field>
+        <field name="model">mp.monitor</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_readings" type="object" string="Readings" class="btn-primary"/>
+                    <button name="action_amc_offer" type="object" string="Raise AMC offer" invisible="amc_id" groups="ochre_malharpumps.group_service_exec"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-info mb-0" role="alert" invisible="not simulated">Readings on this kit are simulated for the demonstration.</div>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group><field name="asset_id"/><field name="partner_id"/><field name="model_id"/><field name="amc_id"/><field name="ticket_id"/><field name="last_seen"/><field name="note"/></group>
+                        <group><field name="vibration"/><field name="max_vibration"/><field name="bearing_temp"/><field name="max_bearing_temp"/><field name="current"/><field name="max_current"/></group>
+                        <group><field name="simulated"/><field name="token" string="Kit key" groups="ochre_malharpumps.group_service_head,ochre_malharpumps.group_director"/></group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_mp_monitor" model="ir.actions.act_window">
+        <field name="name">Pump Monitoring</field>
+        <field name="res_model">mp.monitor</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_mp_reading_graph" model="ir.ui.view">
+        <field name="name">mp.reading.graph</field>
+        <field name="model">mp.reading</field>
+        <field name="arch" type="xml">
+            <graph type="line" stacked="0"><field name="date" interval="day"/><field name="vibration" type="measure"/></graph>
+        </field>
+    </record>
+    <record id="view_mp_reading_list" model="ir.ui.view">
+        <field name="name">mp.reading.list</field>
+        <field name="model">mp.reading</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0"><field name="date"/><field name="vibration"/><field name="bearing_temp"/><field name="current"/></list>
+        </field>
+    </record>
+
+    <!-- maintenance: machine on the equipment -->
+    <record id="equipment_form_mp" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.malhar</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml"><field name="category_id" position="after"><field name="mp_workcenter_id"/></field></field>
+    </record>
+
+    <!-- product: job work rate and life -->
+    <record id="product_template_form_mp" model="ir.ui.view">
+        <field name="name">product.template.form.malhar</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="mp_jobwork_rate" groups="ochre_malharpumps.group_user"/>
+                <field name="mp_life_months" groups="ochre_malharpumps.group_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

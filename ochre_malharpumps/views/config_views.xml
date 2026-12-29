@@ -9,7 +9,7 @@
                 <field name="login"/>
                 <field name="mp_role"/>
                 <field name="login_date" optional="show"/>
-                <button name="action_mp_change_access" type="object" string="Change access" icon="fa-key" groups="ochre_malharpumps.group_director"/>
+                <button name="action_mp_change_access" type="object" string="Change access" icon="key" groups="ochre_malharpumps.group_director"/>
             </list>
         </field>
     </record>

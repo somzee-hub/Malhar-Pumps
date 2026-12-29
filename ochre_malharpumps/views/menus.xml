@@ -1,42 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_mp_root" name="Pump Works" web_icon="ochre_malharpumps,static/description/icon.png" sequence="5"
+    <!-- Everything sits inside the standard Manufacturing, Purchase and Project apps. No separate app. -->
+    <record id="mrp.menu_mrp_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('ochre_malharpumps.group_user')), (4, ref('ochre_malharpumps.group_director'))]"/>
+    </record>
+    <record id="mrp.menu_mrp_workorder_todo" model="ir.ui.menu">
+        <field name="name">Job Cards</field>
+    </record>
+
+    <menuitem id="menu_mp_cockpit" name="Cockpit" parent="mrp.menu_mrp_root" action="client_action_mp_cockpit" sequence="1"
               groups="ochre_malharpumps.group_user,ochre_malharpumps.group_director"/>
-    <menuitem id="menu_mp_cockpit" name="Works Cockpit" parent="menu_mp_root" action="client_action_mp_cockpit" sequence="1"
+
+    <menuitem id="menu_mp_plan" name="Plan and Predict" parent="mrp.menu_mrp_root" sequence="3"
               groups="ochre_malharpumps.group_user,ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_ask" name="Ask the Factory" parent="menu_mp_plan" action="client_action_mp_ask" sequence="1"/>
+    <menuitem id="menu_mp_predict" name="Predictions" parent="menu_mp_plan" action="client_action_mp_predict" sequence="2"/>
+    <menuitem id="menu_mp_planner" name="Shop Planner" parent="menu_mp_plan" action="client_action_mp_planner" sequence="3" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_mp_jobwork" name="Castings at Job Work" parent="menu_mp_plan" action="action_mp_jobwork" sequence="4"/>
+    <menuitem id="menu_mp_heat" name="Casting Heats" parent="menu_mp_plan" action="action_mp_heat" sequence="5"/>
+    <menuitem id="menu_mp_inspection" name="Machining Inspection" parent="menu_mp_plan" action="action_mp_inspection" sequence="6"/>
 
-    <menuitem id="menu_mp_sales" name="Sales" parent="menu_mp_root" sequence="10"/>
-    <menuitem id="menu_mp_enquiries" name="Enquiries" parent="menu_mp_sales" action="action_mp_enquiries" sequence="1"
-              groups="sales_team.group_sale_salesman,ochre_malharpumps.group_support"/>
-    <menuitem id="menu_mp_quotations" name="Quotations and orders" parent="menu_mp_sales" action="action_mp_quotations" sequence="2"
-              groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_mp_works" name="Order Stages" parent="mrp.menu_mrp_root" sequence="5"
+              groups="ochre_malharpumps.group_user,ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_jobs" name="Works Orders by Stage" parent="menu_mp_works" action="action_mp_job" sequence="1"/>
+    <menuitem id="menu_mp_mo_stage" name="Manufacturing Orders by Stage" parent="menu_mp_works" action="action_mp_mo_stage" sequence="2" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_mp_projects" name="Order Projects" parent="menu_mp_works" action="action_mp_projects" sequence="2" groups="project.group_project_user"/>
+    <menuitem id="menu_mp_documents" name="Drawings" parent="menu_mp_works" action="action_mp_document" sequence="3"/>
+    <menuitem id="menu_mp_materials" name="Material Planning" parent="menu_mp_works" action="action_mp_material" sequence="4"/>
+    <menuitem id="menu_mp_testing" name="Performance Testing" parent="menu_mp_works" action="action_mp_stage_test" sequence="5"/>
+    <menuitem id="menu_mp_qc" name="QC and Dispatch" parent="menu_mp_works" action="action_mp_stage_qc" sequence="6"/>
+    <menuitem id="menu_mp_tests" name="Test Register" parent="menu_mp_works" action="action_mp_unit" sequence="7"/>
 
-    <menuitem id="menu_mp_works" name="Works" parent="menu_mp_root" sequence="20"/>
-    <menuitem id="menu_mp_jobs" name="Works orders" parent="menu_mp_works" action="action_mp_job" sequence="1"/>
-    <menuitem id="menu_mp_documents" name="Drawings with customers" parent="menu_mp_works" action="action_mp_document" sequence="2"/>
-    <menuitem id="menu_mp_materials" name="Materials" parent="menu_mp_works" action="action_mp_material" sequence="3"/>
-    <menuitem id="menu_mp_purchases" name="Purchase orders" parent="menu_mp_works" action="action_mp_purchases" sequence="4"
-              groups="purchase.group_purchase_user"/>
-    <menuitem id="menu_mp_productions" name="Manufacturing orders" parent="menu_mp_works" action="action_mp_productions" sequence="5"
-              groups="mrp.group_mrp_user"/>
-    <menuitem id="menu_mp_tests" name="Test register" parent="menu_mp_works" action="action_mp_unit" sequence="6"/>
+    <menuitem id="menu_mp_machine_time" name="Machine Time" parent="mrp.menu_mrp_reporting" action="action_mp_machine_time" sequence="1" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_mp_job_cost" name="Project Cost Sheet" parent="mrp.menu_mrp_reporting" action="action_mp_job_cost" sequence="2"
+              groups="ochre_malharpumps.group_acc_exec,ochre_malharpumps.group_sales_head,ochre_malharpumps.group_purchase_head,ochre_malharpumps.group_prod_head,ochre_malharpumps.group_director,ochre_malharpumps.group_support"/>
 
-    <menuitem id="menu_mp_service" name="Service" parent="menu_mp_root" sequence="30"/>
-    <menuitem id="menu_mp_assets" name="Installed pumps" parent="menu_mp_service" action="action_mp_asset" sequence="1"/>
-    <menuitem id="menu_mp_tickets" name="Service tickets" parent="menu_mp_service" action="action_mp_ticket" sequence="2"/>
+    <menuitem id="menu_mp_project_purchase" name="Project-wise Purchases" parent="purchase.menu_procurement_management" action="action_mp_project_purchase" sequence="8"/>
+    <menuitem id="menu_mp_project_material" name="Project-wise Materials" parent="purchase.menu_procurement_management" action="action_mp_project_material" sequence="9"/>
+
+    <menuitem id="menu_mp_service" name="Service" parent="mrp.menu_mrp_root" sequence="30"
+              groups="ochre_malharpumps.group_user,ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_assets" name="Installed Pumps" parent="menu_mp_service" action="action_mp_asset" sequence="1"/>
+    <menuitem id="menu_mp_tickets" name="Service Tickets" parent="menu_mp_service" action="action_mp_ticket" sequence="2"/>
     <menuitem id="menu_mp_amc" name="AMC" parent="menu_mp_service" action="action_mp_amc" sequence="3"/>
 
-    <menuitem id="menu_mp_config" name="Configuration" parent="menu_mp_root" sequence="90"/>
-    <menuitem id="menu_mp_models" name="Pump and meter models" parent="menu_mp_config" action="action_mp_pump_model" sequence="1"/>
-    <menuitem id="menu_mp_checklists" name="Checklist templates" parent="menu_mp_config" action="action_mp_checklist" sequence="2"
-              groups="ochre_malharpumps.group_director"/>
-    <menuitem id="menu_mp_overrides" name="Gate overrides" parent="menu_mp_config" action="action_mp_override" sequence="3"/>
-    <menuitem id="menu_mp_settings" name="Settings" parent="menu_mp_config" action="action_mp_settings" sequence="10"
-              groups="ochre_malharpumps.group_director"/>
-    <menuitem id="menu_mp_access" name="Give access" parent="menu_mp_config" action="action_mp_access_wizard" sequence="11"
-              groups="ochre_malharpumps.group_director"/>
-    <menuitem id="menu_mp_users" name="Users and roles" parent="menu_mp_config" action="action_mp_users" sequence="12"
-              groups="ochre_malharpumps.group_director,ochre_malharpumps.group_support"/>
-    <menuitem id="menu_mp_demo" name="Demo Data" parent="menu_mp_config" action="action_mp_demo_wizard" sequence="99"
-              groups="ochre_malharpumps.group_director,base.group_system"/>
+    <menuitem id="menu_mp_monitor" name="Pump Monitoring (Phase 2)" parent="menu_mp_service" action="action_mp_monitor" sequence="4"
+              groups="ochre_malharpumps.group_service_exec,ochre_malharpumps.group_director,ochre_malharpumps.group_support"/>
+
+    <menuitem id="menu_mp_models" name="Pump and Meter Models" parent="mrp.menu_mrp_bom" action="action_mp_pump_model" sequence="20"/>
+
+    <menuitem id="menu_mp_config" name="Malhar Pumps" parent="mrp.menu_mrp_configuration" sequence="90"/>
+    <menuitem id="menu_mp_checklists" name="Checklist Templates" parent="menu_mp_config" action="action_mp_checklist" sequence="2" groups="ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_overrides" name="Gate Overrides" parent="menu_mp_config" action="action_mp_override" sequence="3"/>
+    <menuitem id="menu_mp_settings" name="Stage Settings" parent="menu_mp_config" action="action_mp_settings" sequence="10" groups="ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_access" name="Give Access" parent="menu_mp_config" action="action_mp_access_wizard" sequence="11" groups="ochre_malharpumps.group_director"/>
+    <menuitem id="menu_mp_users" name="Users and Roles" parent="menu_mp_config" action="action_mp_users" sequence="12" groups="ochre_malharpumps.group_director,ochre_malharpumps.group_support"/>
+    <menuitem id="menu_mp_demo" name="Demo Data" parent="menu_mp_config" action="action_mp_demo_wizard" sequence="99" groups="ochre_malharpumps.group_director,base.group_system"/>
 </odoo>

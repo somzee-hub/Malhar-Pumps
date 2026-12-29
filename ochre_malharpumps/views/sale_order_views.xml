@@ -19,7 +19,7 @@
                 </div>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_mp_open_jobs" type="object" class="oe_stat_button" icon="fa-industry" invisible="mp_job_count == 0">
+                <button name="action_mp_open_jobs" type="object" class="oe_stat_button" icon="assignment" invisible="mp_job_count == 0">
                     <field name="mp_job_count" widget="statinfo" string="Works orders"/>
                 </button>
             </xpath>
