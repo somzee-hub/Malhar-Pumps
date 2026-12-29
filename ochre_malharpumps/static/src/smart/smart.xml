@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ochre_malharpumps.SmartTable">
+        <div class="mp_tablewrap">
+            <table class="table table-sm mp_smart_table">
+                <thead><tr><th t-foreach="sec.cols" t-as="c" t-key="c"><t t-out="c"/></th></tr></thead>
+                <tbody>
+                    <tr t-foreach="sec.rows" t-as="r" t-key="r_index" t-att-class="(r.tone ? 'mp_r_' + r.tone : '') + (r.id ? ' mp_link' : '')" t-on-click="() => this.open(r)">
+                        <td t-foreach="r.cells" t-as="c" t-key="c_index"><t t-out="c"/></td>
+                    </tr>
+                    <tr t-if="!sec.rows.length"><td t-att-colspan="sec.cols.length"><t t-out="sec.empty"/></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </t>
+
+    <t t-name="ochre_malharpumps.Predictions">
+        <div class="o_mp_smart">
+            <div class="mp_smart_head">
+                <h1>Predictions</h1>
+                <button class="btn btn-secondary ms-auto" t-on-click="() => this.load()">Refresh</button>
+            </div>
+            <t t-if="this.state.data">
+                <div class="mp_pred_tabs">
+                    <button t-foreach="this.state.data.sections" t-as="s" t-key="s.key" t-att-class="'mp_pred_tab' + (s.key === this.state.tab ? ' active' : '')" t-on-click="() => this.pick(s.key)">
+                        <strong><t t-out="s.title"/></strong>
+                        <span><t t-out="s.line"/></span>
+                    </button>
+                </div>
+                <t t-set="sec" t-value="this.section"/>
+                <t t-call="ochre_malharpumps.SmartTable"/>
+                <p class="mp_basis" t-if="sec.basis">How this is worked out: <t t-out="sec.basis"/></p>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="ochre_malharpumps.AskFactory">
+        <div class="o_mp_smart mp_ask">
+            <div class="mp_smart_head"><h1>Ask the Factory</h1></div>
+            <div class="mp_ask_bar">
+                <input type="text" class="form-control" aria-label="Question" placeholder="Which orders will slip this week, and why?" t-model.proxy="this.state.q" t-on-keydown="(ev) => this.onKey(ev)"/>
+                <button class="btn btn-primary" t-att-disabled="this.state.busy" t-on-click="() => this.send()">Ask</button>
+            </div>
+            <div class="mp_ask_suggest" t-if="this.state.start">
+                <button t-foreach="this.state.start.suggest" t-as="s" t-key="s" class="btn btn-light btn-sm" t-on-click="() => this.use(s)"><t t-out="s"/></button>
+            </div>
+            <div t-foreach="this.state.log" t-as="item" t-key="item.key" class="mp_ask_item">
+                <div class="mp_ask_q"><t t-out="item.q"/></div>
+                <div t-att-class="'mp_ask_a' + (item.a.ok ? '' : ' mp_ask_no')"><t t-out="item.a.text"/></div>
+                <div t-if="item.a.action and !item.done" class="mb-2">
+                    <button class="btn btn-primary btn-sm" t-att-disabled="this.state.busy" t-on-click="() => this.run(item)"><t t-out="item.a.action.label"/></button>
+                </div>
+                <t t-foreach="item.a.sections" t-as="sec" t-key="sec.key">
+                    <t t-call="ochre_malharpumps.SmartTable"/>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ochre_malharpumps.PlannerCard">
+        <div t-att-class="'mp_card' + (card.tone ? ' mp_c_' + card.tone : '')" t-att-draggable="this.state.board.can_edit ? 'true' : 'false'"
+             t-att-data-card="card.id" t-on-dragstart="(ev) => this.onDragStart(ev, card)" t-on-click="() => this.open(card)">
+            <div class="mp_card_t"><t t-out="card.title"/></div>
+            <div><t t-out="card.sub"/></div>
+            <div class="mp_card_m">
+                <span t-if="card.at"><t t-out="card.at"/>, </span><t t-out="this.hours(card)"/>
+                <t t-if="card.model === 'mrp.workorder'">
+                    <button t-att-class="'mp_shift' + (card.night ? ' mp_night' : '')" t-att-disabled="!this.state.board.can_edit" t-on-click="(ev) => this.toggleShift(ev, card)"><t t-out="card.night ? 'Night' : 'Day'"/></button>
+                </t>
+            </div>
+            <div t-if="card.other" class="mp_card_o"><t t-out="card.other"/></div>
+            <div t-if="card.ready" class="mp_card_ready"><t t-out="card.ready"/></div>
+            <div t-foreach="card.flags" t-as="f" t-key="f" class="mp_card_f"><t t-out="f"/></div>
+        </div>
+    </t>
+
+    <t t-name="ochre_malharpumps.ShopPlanner">
+        <div class="o_mp_smart mp_planner">
+            <div class="mp_smart_head">
+                <h1>Shop Planner</h1>
+                <div class="btn-group">
+                    <button t-att-class="'btn ' + (this.state.mode === 'machine' ? 'btn-primary' : 'btn-secondary')" t-on-click="() => this.setMode('machine')">By machine</button>
+                    <button t-att-class="'btn ' + (this.state.mode === 'operator' ? 'btn-primary' : 'btn-secondary')" t-on-click="() => this.setMode('operator')">By operator</button>
+                    <button t-att-class="'btn ' + (this.state.mode === 'maintenance' ? 'btn-primary' : 'btn-secondary')" t-on-click="() => this.setMode('maintenance')">Maintenance</button>
+                </div>
+                <div class="btn-group ms-auto">
+                    <button class="btn btn-secondary" t-on-click="() => this.shift(-7)">Earlier</button>
+                    <button class="btn btn-secondary" t-on-click="() => this.shift(0)">Today</button>
+                    <button class="btn btn-secondary" t-on-click="() => this.shift(7)">Later</button>
+                </div>
+                <button t-if="this.state.board.can_edit and this.state.mode !== 'maintenance'" class="btn btn-primary" t-on-click="() => this.autoPlan()">Plan all by promised date</button>
+            </div>
+            <div class="mp_board">
+                <table>
+                    <thead><tr><th class="mp_rowhead"></th>
+                        <th t-foreach="this.state.board.days" t-as="d" t-key="d.key" t-att-class="d.today ? 'mp_today' : ''"><t t-out="d.label"/></th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="this.state.board.rows" t-as="row" t-key="row.id">
+                            <th class="mp_rowhead"><t t-out="row.name"/><small t-if="row.sub"><t t-out="row.sub"/></small></th>
+                            <td t-foreach="this.state.board.days" t-as="d" t-key="d.key" t-att-data-cell="row.id + '|' + d.key"
+                                t-att-class="this.state.over === row.id + '|' + d.key ? 'mp_over' : ''"
+                                t-on-dragover="(ev) => this.onDragOver(ev, row.id + '|' + d.key)" t-on-drop="(ev) => this.onDrop(ev, row.id, d.key)">
+                                <t t-set="load" t-value="this.load_of(row.id, d.key)"/>
+                                <div t-if="load and this.state.mode !== 'maintenance'" t-att-class="'mp_load' + (load &gt; 100 ? ' mp_full' : '')"><t t-out="load"/>%</div>
+                                <t t-foreach="this.cards(row.id, d.key)" t-as="card" t-key="card.id"><t t-call="ochre_malharpumps.PlannerCard"/></t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mp_wait" t-if="this.waiting.length">
+                <h3>Not planned yet (<t t-out="this.waiting.length"/>)</h3>
+                <div class="mp_wait_cards"><t t-foreach="this.waiting" t-as="card" t-key="card.id"><t t-call="ochre_malharpumps.PlannerCard"/></t></div>
+            </div>
+        </div>
+    </t>
+</templates>
