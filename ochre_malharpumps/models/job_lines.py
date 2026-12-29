@@ -163,7 +163,7 @@ class JobDocument(models.Model):
     job_id = fields.Many2one('mp.job', required=True, ondelete='cascade', index=True)
     name = fields.Char(required=True)
     doc_type = fields.Selection([('datasheet', 'Datasheet'), ('ga_drawing', 'GA drawing'), ('curve', 'Performance curve'),
-                                 ('pid', 'Layout and P&ID'), ('qap', 'Quality plan')], required=True)
+                                 ('pid', 'Layout and P&ID'), ('qap', 'Quality plan'), ('production', 'Production drawing')], required=True)
     revision = fields.Integer(default=0)
     rev_label = fields.Char('Rev.', compute='_compute_days')
     state = fields.Selection([('draft', 'Being prepared'), ('submitted', 'With customer'), ('comments', 'Back with comments'),
@@ -192,6 +192,8 @@ class JobDocument(models.Model):
 
     def action_submit(self):
         need(self.env, 'ochre_malharpumps.group_eng_exec', 'send drawings to the customer')
+        if any(d.doc_type == 'production' for d in self):
+            raise UserError(self.env._('Production drawings stay in the factory. The Engineering Head releases them.'))
         self.write({'state': 'submitted', 'submitted_date': fields.Date.context_today(self), 'submitted_by': self.env.user.id})
         return True
 
@@ -205,7 +207,7 @@ class JobDocument(models.Model):
         for d in self:
             if not self.env.su and not self.env.user.has_group('ochre_malharpumps.group_eng_head') and not is_director(self.env):
                 raise UserError(self.env._('Only the Engineering Head records a customer approval.'))
-            if d.state != 'submitted':
+            if d.state != 'submitted' and d.doc_type != 'production':
                 raise UserError(self.env._('%s is not with the customer.', d.name))
             if d.submitted_by == self.env.user and not self.env.su and not is_director(self.env):
                 raise UserError(self.env._('You sent %s, so someone else must record the approval.', d.name))
@@ -219,7 +221,7 @@ class JobCheck(models.Model):
     _order = 'job_id, kind, sequence, id'
 
     job_id = fields.Many2one('mp.job', required=True, ondelete='cascade', index=True)
-    kind = fields.Selection([('production', 'Production'), ('commissioning', 'Commissioning')], required=True)
+    kind = fields.Selection([('production', 'Production'), ('qc', 'Final QC'), ('commissioning', 'Commissioning')], required=True)
     sequence = fields.Integer(default=10)
     name = fields.Char(required=True)
     done = fields.Boolean(readonly=True)
@@ -228,7 +230,7 @@ class JobCheck(models.Model):
 
     def action_toggle(self):
         for c in self:
-            grp = 'ochre_malharpumps.group_prod_exec' if c.kind == 'production' else 'ochre_malharpumps.group_service_exec'
+            grp = 'ochre_malharpumps.group_%s_exec' % {'production': 'prod', 'qc': 'qc', 'commissioning': 'service'}[c.kind]
             need(self.env, grp, 'tick this checklist')
             if c.done:
                 c.write({'done': False, 'done_by': False, 'done_date': False})

@@ -50,7 +50,7 @@ class ChecklistTemplate(models.Model):
     _order = 'kind, sequence, id'
 
     name = fields.Char(required=True)
-    kind = fields.Selection([('production', 'Production and assembly'),
+    kind = fields.Selection([('production', 'Production and assembly'), ('qc', 'Final QC before dispatch'),
                              ('commissioning', 'Installation and commissioning')], required=True)
     sequence = fields.Integer(default=10)
     fire_only = fields.Boolean('Fire pumps only')

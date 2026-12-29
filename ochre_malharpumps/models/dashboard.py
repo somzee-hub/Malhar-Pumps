@@ -2,12 +2,12 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
-from .common import STAGES, is_director, lakh
+from .common import STAGES, is_director, lakh, param
 
 
 class MpDashboard(models.AbstractModel):
     _name = 'mp.dashboard'
-    _description = 'Pump Works cockpit'
+    _description = 'Malhar Pumps cockpit'
 
     def _can(self, model):
         return self.env[model].has_access('read')
@@ -60,6 +60,28 @@ class MpDashboard(models.AbstractModel):
             fails = env['mp.job.unit'].search([('test_result', '=', 'fail'), ('job_id.stage', '=', 'testing')])
             ex.append(tile('Units failed test', len(fails), fails.ids, 'mp.job.unit', None, 'red' if fails else ''))
         rows.append({'title': 'Execution', 'tiles': ex})
+
+        # Ahead
+        P = env['mp.predict']
+        slip = live_pre.filtered(lambda j: j.slip_days > 0)
+        ahead = [tile('Will miss the date', len(slip), slip.ids, 'mp.job', sum(slip.mapped('value')), 'red' if slip else '')]
+        if self._can('mp.job.material'):
+            short = P._shortages()
+            ahead.append(tile('Parts short for the line', len(short), [r['mat'].id for r in short], 'mp.job.material', None, 'red' if short else ''))
+        if money:
+            limit = param(env, 'erosion_points')
+            ero = live_pre.filtered(lambda j: j.erosion_points >= limit)
+            ahead.append(tile('Losing margin', len(ero), ero.ids, 'mp.job', sum(j.expected_cost - j.planned_cost for j in ero), 'red' if ero else ''))
+        if self._can('mrp.workorder'):
+            risky = [r['wo'].id for r in P._scrap_list()[0] if r['pct'] >= 8]
+            ahead.append(tile('Job cards with scrap risk', len(risky), risky, 'mrp.workorder', None, 'amber' if risky else ''))
+        if self._can('mp.jobwork'):
+            out = env['mp.jobwork'].search([('overdue_days', '>', 0)])
+            ahead.append(tile('Job work overdue', len(out), out.ids, 'mp.jobwork', None, 'red' if out else ''))
+        if self._can('mp.job.material'):
+            stuck_stock = [r for r in P._stock() if r['state'] in ('dead', 'slow')]
+            ahead.append(tile('Dead and slow items', len(stuck_stock), [r['product'].id for r in stuck_stock], 'product.product', sum(r['locked'] for r in stuck_stock), 'amber' if stuck_stock else ''))
+        rows.append({'title': 'Ahead', 'tiles': ahead})
 
         # Cash blocked
         if money:

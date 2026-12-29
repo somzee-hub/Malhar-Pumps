@@ -25,6 +25,11 @@ DEFAULTS = {
     'sla_normal': 72,
     'preventive_days': 15,
     'amc_renewal_days': 60,
+    'erosion_points': 1.5,           # warn when expected margin falls this many points below the quoted margin
+    'test_cost': 1200.0,             # test bed cost per pump, per attempt
+    'late_vendor_days': 0.0,         # extra days added to every open purchase in the forecast
+    'dead_days': 180,                # no issue for this many days: dead stock
+    'mcp_write': 0,                  # 1: connected AI assistants may also create and update records
     'po_head_limit': 200000.0,      # PO above this needs Purchase Head (Odoo double validation)
     'po_director_limit': 1000000.0,  # PO above this needs a Director
 }
@@ -34,13 +39,13 @@ MOTOR_SIZES = [0.37, 0.55, 0.75, 1.1, 1.5, 2.2, 3.7, 5.5, 7.5, 9.3, 11, 15, 18.5
 
 STAGES = [
     ('order', 'Order Accepted'),
-    ('design', 'Datasheet and Drawings'),
+    ('design', 'Drawings'),
     ('material', 'Material Planning'),
     ('production', 'Production'),
     ('testing', 'Performance Testing'),
-    ('released', 'QC Released'),
+    ('released', 'QC'),
     ('dispatched', 'Dispatched'),
-    ('commissioning', 'Installation and Commissioning'),
+    ('commissioning', 'Installation'),
     ('closed', 'Closed'),
 ]
 STAGE_KEYS = [s[0] for s in STAGES]
@@ -119,6 +124,11 @@ def inr(amount):
             parts.insert(0, head)
         s = ','.join(parts + [tail])
     return ('-' if neg else '') + '₹' + s
+
+
+def many(n, word):
+    """1 day, 2 days"""
+    return '%d %s%s' % (n, word, '' if n == 1 else 's')
 
 
 def lakh(amount):

@@ -11,7 +11,7 @@ class DemoRecord(models.Model):
 
 class Demo(models.AbstractModel):
     _name = 'mp.demo'
-    _description = 'Pump Works demo entry points'
+    _description = 'Malhar Pumps demo entry points'
 
     @api.model
     def load_demo(self):

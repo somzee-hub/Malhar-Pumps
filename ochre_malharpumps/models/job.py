@@ -190,6 +190,7 @@ class MpJob(models.Model):
         docs = [('datasheet', 'Pump datasheet'), ('ga_drawing', 'GA drawing'), ('curve', 'Performance curve')]
         if any(m.is_meter for _, m in pairs) and all(m.is_meter for _, m in pairs):
             docs = [('datasheet', 'Meter datasheet'), ('ga_drawing', 'Dimensional drawing')]
+        docs.append(('production', 'Production drawing with machining dimensions'))
         if job.is_fire:
             docs.append(('pid', 'Fire pump room layout and P&ID'))
         if job.tpi_required:
@@ -197,7 +198,7 @@ class MpJob(models.Model):
         self.env['mp.job.document'].create([{'job_id': job.id, 'doc_type': t, 'name': nm} for t, nm in docs])
         tmpl = self.env['mp.checklist.template'].search([])
         checks = [{'job_id': job.id, 'kind': t.kind, 'name': t.name, 'sequence': t.sequence}
-                  for t in tmpl if (t.kind == 'production' or job.install) and (not t.fire_only or job.is_fire)]
+                  for t in tmpl if (t.kind in ('production', 'qc') or job.install) and (not t.fire_only or job.is_fire)]
         self.env['mp.job.check'].create(checks)
         adv = param(self.env, 'export_advance_pct') if job.export else param(self.env, 'advance_pct')
         comm = param(self.env, 'commissioning_pct') if job.install else 0.0
@@ -234,7 +235,7 @@ class MpJob(models.Model):
             if not self.engineer_id:
                 issues.append(('No design engineer assigned', False))
             for d in self.document_ids.filtered(lambda d: d.state != 'approved'):
-                txt = '%s %s' % (d.name, {'draft': 'not sent to customer', 'submitted': 'with customer %d days' % d.days_with_customer,
+                txt = '%s %s' % (d.name, {'draft': 'not released' if d.doc_type == 'production' else 'not sent to customer', 'submitted': 'with customer %d days' % d.days_with_customer,
                                           'comments': 'back with comments'}[d.state])
                 issues.append((txt, True))
         elif st == 'material':
@@ -261,6 +262,9 @@ class MpJob(models.Model):
             if self.tpi_required and not self.tpi_witnessed:
                 issues.append(('Inspection by %s not witnessed' % (self.tpi_agency or 'third party'), False))
         elif st == 'released':
+            open_qc = self.check_ids.filtered(lambda c: c.kind == 'qc' and not c.done)
+            if open_qc:
+                issues.append(('%d final QC checks open' % len(open_qc), False))
             if self.dispatch_short > 1:
                 issues.append(('%s due before dispatch not received' % inr(self.dispatch_short), True))
             if not self.lr_number:
@@ -352,15 +356,6 @@ class MpJob(models.Model):
             if self.install and self.commissioning_date:
                 self._create_assets()
             self.activity_ids.action_feedback(feedback='Works order closed')
-
-    def _create_productions(self):
-        Mo = self.env['mrp.production']
-        for model in self.unit_ids.mapped('model_id'):
-            qty = len(self.unit_ids.filtered(lambda u: u.model_id == model))
-            bom = self.env['mrp.bom']._bom_find(model.product_id)[model.product_id]
-            mo = Mo.create({'product_id': model.product_id.id, 'product_qty': qty, 'bom_id': bom.id,
-                            'origin': self.name, 'mp_job_id': self.id, 'user_id': False})
-            mo.action_confirm()
 
     def _deliver_and_invoice(self):
         order = self.sale_id
