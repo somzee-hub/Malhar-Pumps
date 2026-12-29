@@ -1,0 +1,22 @@
+.mp_stagebar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 0;
+
+    .mp_step {
+        flex: 1 1 110px;
+        padding: 7px 8px;
+        border-radius: 4px;
+        text-align: center;
+        font-size: 0.85rem;
+        line-height: 1.25;
+        border: 1px solid transparent;
+    }
+    .mp_no { opacity: 0.65; margin-right: 5px; font-size: 0.75rem; }
+    .mp_done { background: #dcefe1; color: #1d5b32; }
+    .mp_now { background: #1a2a4c; color: #fff; font-weight: 600; }
+    .mp_now.mp_late { background: #b3261e; }
+    .mp_todo { background: transparent; color: var(--body-color); border-color: var(--border-color); }
+}
+.o_mp_strip { padding: 0 16px; .o_field_widget { width: 100%; margin: 0; } }
