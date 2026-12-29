@@ -18,4 +18,10 @@
         <field name="prefix">AMC/</field>
         <field name="padding">3</field>
     </record>
+    <record id="seq_mp_jobwork" model="ir.sequence">
+        <field name="name">Job work challan</field>
+        <field name="code">mp.jobwork</field>
+        <field name="prefix">JW/%(year)s/</field>
+        <field name="padding">3</field>
+    </record>
 </odoo>
